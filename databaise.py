@@ -7,23 +7,31 @@ The functions for prompting use strings excessively.
 This is because the AI APIs use strings as inputs and return strings.
 Probably a conversion is necessary after using them.
 """
-import json
+import logging
 import os
 import re
-import logging
+from typing import overload
 
-from agents import Agent, Runner, ModelSettings
+from agents import Agent, ModelSettings, Runner
 from openai.types import Reasoning
 
-import pages
 import logger_module
-from base_models import DatabaseStructure0, DatabaseStructure1, DatabaseStructure3, DatabaseStructure2, Type, _Table3, \
-    _Attribute, _DataEntry, CourseTemplate, Course, ORPHANED_MIN, ORPHANED_MAX, UNREFERENCED_MIN, UNREFERRED_MAX
+import pages
+from base_models import (
+    ORPHANED_MAX,
+    ORPHANED_MIN,
+    UNREFERENCED_MIN,
+    UNREFERRED_MAX,
+    Course,
+    CourseTemplate,
+    DatabaseStructure0,
+    DatabaseStructure1,
+    DatabaseStructure2,
+    DatabaseStructure3,
+)
 
-MAX_TABLES: int = 100
-
+MAX_TABLES: int = 10
 MAX_ATTRIBUTES: int = 5
-
 
 _course_create_sample_solutions_agent = Agent(
     name="sample solution generator",
@@ -95,8 +103,11 @@ _course_create_exercise_agent = Agent(
                  For SQL queries where the 'text' variable is true the exercise should not use explicitly the names of 
                  tables and attributes but give a description a non-technical person would give and a fictive reason for
                  why the SQL query is to be done.
+                 If a selected expression uses AS to rename its result column, state the exact output column name
+                 required by the exercise and preserve that alias exactly. This is the result heading, not the name
+                 of a source-table attribute. Do not treat aliases for tables or subqueries as output column names.
                  The exercises must be in german language.
-                 All names of tables or attributes should be in single quotation marks.""",
+                 All names of tables, attributes, and required output columns should be in single quotation marks.""",
     model="gpt-6-luna",
     model_settings=ModelSettings(
         reasoning=Reasoning(
@@ -326,97 +337,131 @@ def _check_databases_exist():
                         created with DatabAIse.""")
 
 
+@overload
 def namingConventions(s: str) -> str:
+    pass
+@overload
+def namingConventions(s: None) -> None:
+    pass
+def namingConventions(s):
     """Tries to fit str to SQL naming conventions
 
     Spaces are replaced with uncerscores, uppercase letters with lowercase
     letters and then everything except numbers, letters and underscores
     removed.
     """
-    if type(s is str):
+
+    if s is None:
+        return s
+    elif isinstance(s, str):
         s = re.sub("[ ]", "_", s.lower())
         return re.sub("[^0123456789abcdefghijklmnopqrstuvwxyz_]", "", s)
     else:
         return s
 
 
+@overload
 def removeApostrophes(s: str) -> str:
+    pass
+@overload
+def removeApostrophes(s: None) -> None:
+    pass
+def removeApostrophes(s):
     """Removes all apostrophes"""
 
-    if type(s) is str:
+    if s is None:
+        return s
+    elif isinstance(s, str):
         return re.sub("[']", "", s)
     else:
-        return s
+        raise TypeError("removeApostrophes only accepts str or None")
 
 
+@overload
 def replaceUmlauts(s: str) -> str:
+    pass
+@overload
+def replaceUmlauts(s: None) -> None:
+    pass
+def replaceUmlauts(s):
     """Replaces all german umlauts with transliterations"""
 
-    if type(s) is str:
-        return re.sub("[Ä]", "Ae", re.sub("[Ö]", "Oe", re.sub("[Ü]", "Ue", re.sub("[ä]", "ae", re.sub("[ö]", "oe", re.sub("[ü]", "ue", re.sub("[ß]", "ss", s)))))))
-    else:
+    if s is None:
         return s
+    elif isinstance(s, str):
+        return re.sub("[Ä]", "Ae", re.sub("[Ö]", "Oe", re.sub("[Ü]", "Ue",
+               re.sub("[ä]", "ae", re.sub("[ö]", "oe", re.sub("[ü]", "ue",
+               re.sub("[ß]", "ss", s)))))))
+    else:
+        raise TypeError("replaceUmlauts only accepts str or None")
+
 
 logger = logger_module.create_logger("")
 # Load files
 try:
-    course_1_db: str = open("course_db/01Kochbuch.sql").read()
+    with open("course_db/01Kochbuch.sql") as f:
+        course_1_db: str = f.read()
     """Database for control group of study for course 1 (cookbook): 
     :doc:`/templates/course_db_1`
     
     :meta hide-value:"""
-    course_2_db: str = open("course_db/02Berufsorientierung.sql").read()
+    with open("course_db/02Berufsorientierung.sql") as f:
+        course_2_db: str = f.read()
     """Database for control group of study for course 2 (career orientation): 
     :doc:`/templates/course_db_2`
     
     :meta hide-value:"""
-    course_3_db: str = open("course_db/03Nachbarschafts-Bibliothek.sql").read()
+    with open("course_db/03Nachbarschafts-Bibliothek.sql") as f:
+        course_3_db: str = f.read()
     """Database for control group of study for course 3 (library): 
     :doc:`/templates/course_db_3`
     
     :meta hide-value:"""
-    course_4_db: str = open("course_db/04ÖPNV Frankfurt am Main.sql").read()
+    with open("course_db/04ÖPNV Frankfurt am Main.sql") as f:
+        course_4_db: str = f.read()
     """Database for control group of study for course 4 (public transport in Ffm): 
     :doc:`/templates/course_db_4`
     
     :meta hide-value:"""
-    course_5_db: str = open("course_db/05Musikarchiv.sql").read()
+    with open("course_db/05Musikarchiv.sql") as f:
+        course_5_db: str = f.read()
     """Database for control group of study for course 5 (music archive): 
     :doc:`/templates/course_db_5`
     
     :meta hide-value:"""
-    course_6_db: str = open("course_db/06MeilensteineDerWeltgeschichte.sql").read()
+    with open("course_db/06MeilensteineDerWeltgeschichte.sql") as f:
+        course_6_db: str = f.read()
     """Database for control group of study for course 6 (milestones of history): 
     :doc:`/templates/course_db_6`
     
     :meta hide-value:"""
-    course_template_1: CourseTemplate \
-        = CourseTemplate.model_validate_json(open("course_templates/01Projektion.json").read())
+    with open("course_templates/01Projektion.json") as f:
+        course_template_1: CourseTemplate = CourseTemplate.model_validate_json(f.read())
     """Template for projection: :doc:`/templates/course_template_1`
     
     :meta hide-value:"""
-    course_template_2: CourseTemplate \
-        = CourseTemplate.model_validate_json(open("course_templates/02Selektion.json").read())
+    with open("course_templates/02Selektion.json") as f:
+        course_template_2: CourseTemplate = CourseTemplate.model_validate_json(f.read())
     """Template for selection: :doc:`/templates/course_template_2`
     
     :meta hide-value:"""
-    course_template_3: CourseTemplate \
-        = CourseTemplate.model_validate_json(open("course_templates/03Sortierung.json").read())
+    with open("course_templates/03Sortierung.json") as f:
+        course_template_3: CourseTemplate = CourseTemplate.model_validate_json(f.read())
     """Template for sorting: :doc:`/templates/course_template_3`
     
     :meta hide-value:"""
-    course_template_4: CourseTemplate \
-        = CourseTemplate.model_validate_json(open("course_templates/04Aggregatsfunktionen.json").read())
+    with open("course_templates/04Aggregatsfunktionen.json") as f:
+        course_template_4: CourseTemplate = CourseTemplate.model_validate_json(f.read())
     """Template for aggregate functions: :doc:`/templates/course_template_4`
     
     :meta hide-value:"""
-    course_template_5: CourseTemplate \
-        = CourseTemplate.model_validate_json(open("course_templates/05Join.json").read())
+    with open("course_templates/05Join.json") as f:
+        course_template_5: CourseTemplate = CourseTemplate.model_validate_json(f.read())
     """Template for joins: :doc:`/templates/course_template_5`
     
     :meta hide-value:"""
-    course_template_6: CourseTemplate \
-        = CourseTemplate.model_validate_json(open("course_templates/06Unterabfragen.json").read())
+    with open("course_templates/06Unterabfragen.json") as f:
+        course_template_6: CourseTemplate = CourseTemplate.model_validate_json(f.read())
     """Template for sub queries: :doc:`/templates/course_template_6`
     
     :meta hide-value:"""
@@ -426,9 +471,8 @@ except FileNotFoundError as e:
 
 
 if __name__ == "__main__":
-    log_file = open("last_run.log", "w")
-    log_file.truncate()
-    log_file.close()
+    with open("last_run.log", "w") as log_file:
+        log_file.truncate()
     logging.basicConfig()
     _check_databases_exist()
     pages.build()

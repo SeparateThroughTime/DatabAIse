@@ -1,7 +1,7 @@
 """Module for Page where user can choose a topic."""
 from typing import override
 
-from nicegui import ui, app, events
+from nicegui import app, events, ui
 from nicegui.elements.input import Input
 
 import pages
@@ -19,16 +19,15 @@ class ChooseTopicPage(pages.Page):
     def get_page(self) -> None:
         """Function to build the page"""
 
-        with pages.MainCard():
-            with ui.column():
-                ui.markdown("Thema der Datenbank")
-                ui.label("Gib zuerst das Thema der Datenbank an.")
+        with pages.MainCard(), ui.column():
+            ui.markdown("Thema der Datenbank")
+            ui.label("Gib zuerst das Thema der Datenbank an.")
 
-                with ui.row():
-                    ui.label("Thema:")
-                    self._topic_input = ui.input(placeholder="Thema der Datenbank")
+            with ui.row():
+                ui.label("Thema:")
+                self._topic_input = ui.input(placeholder="Thema der Datenbank")
 
-                ui.button("Senden", on_click=lambda: self._next_page())
+            ui.button("Senden", on_click=lambda: self._next_page())
 
 
         ui.keyboard(on_key=self._handle_key, ignore=[])

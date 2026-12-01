@@ -1,63 +1,63 @@
 {
   "exercise_solutions":[
     {
-      "sql_query": "SELECT MAX([Tabelle1].[Spalte1]) FROM [Tabelle1];",
+      "sql_query": "SELECT MAX([Zahlenspalte]) FROM [Tabelle1];",
       "text": false
     },
     {
-      "sql_query": "SELECT COUNT(*) FROM [Tabelle1] WHERE [Tabelle1].[Spalte1] = [Int];",
+      "sql_query": "SELECT COUNT(*) FROM [Tabelle1] WHERE [Zahlenspalte] = [Int];",
       "text": false
     },
     {
-      "sql_query": "SELECT COUNT(*) FROM [Tabelle1] GROUP BY [Tabelle1].[Spalte1];",
+      "sql_query": "SELECT [Gruppenspalte], COUNT(*) AS [AnzahlName] FROM [Tabelle1] GROUP BY [Gruppenspalte];",
       "text": false
     },
     {
-      "sql_query": "SELECT SUM([Tabelle1].[Spalte1]) FROM [Tabelle1] GROUP BY [Tabelle1].[Spalte2];",
+      "sql_query": "SELECT [Gruppenspalte], SUM([Zahlenspalte]) AS [Summenname] FROM [Tabelle1] GROUP BY [Gruppenspalte];",
       "text": false
     },
     {
-      "sql_query": "SELECT AVG([Tabelle1].[Spalte1]) AS [Name] FROM [Tabelle1];",
+      "sql_query": "SELECT AVG([Zahlenspalte]) AS [Mittelwertname] FROM [Tabelle1];",
       "text": false
     },
     {
-      "sql_query": "SELECT MIN([Tabelle1].[Spalte1]) FROM [Tabelle1] WHERE [Tabelle1].[Spalte2] > [Int];",
+      "sql_query": "SELECT MIN([Zahlenspalte]) FROM [Tabelle1] WHERE [Filterspalte] > [Int];",
       "text": true
     },
     {
-      "sql_query": "SELECT [Tabelle1].[Spalte1], COUNT(*) FROM [Tabelle1] GROUP BY [Tabelle1].[Spalte1] HAVING COUNT(*) > [Int];",
+      "sql_query": "SELECT [Gruppenspalte], COUNT(*) AS [AnzahlName] FROM [Tabelle1] GROUP BY [Gruppenspalte] HAVING COUNT(*) > [Int];",
       "text": false
     },
     {
-      "sql_query": "SELECT SUM([Tabelle1].[Spalte1]) FROM [Tabelle1] WHERE [Tabelle1].[Spalte2] LIKE '[String]%';",
+      "sql_query": "SELECT SUM([Zahlenspalte]) FROM [Tabelle1] WHERE [Textspalte] LIKE '[Varchar]%';",
       "text": true
     },
     {
-      "sql_query": "SELECT [Tabelle1].[Spalte1], AVG([Tabelle1].[Spalte2]) FROM [Tabelle1] GROUP BY [Tabelle1].[Spalte1] ORDER BY AVG([Tabelle1].[Spalte2]) DESC;",
+      "sql_query": "SELECT [Gruppenspalte], AVG([Zahlenspalte]) AS [Mittelwertname] FROM [Tabelle1] GROUP BY [Gruppenspalte] ORDER BY [Mittelwertname] DESC;",
       "text": true
     },
     {
-      "sql_query": "SELECT COUNT([Tabelle1].[Spalte1]) FROM [Tabelle1];",
+      "sql_query": "SELECT COUNT([Spalte]) FROM [Tabelle1];",
       "text": true
     },
     {
-      "sql_query": "SELECT [Tabelle1].[Spalte1], SUM([Tabelle1].[Spalte2]) AS [Gesamtsumme] FROM [Tabelle1] WHERE [Tabelle1].[Spalte3] <> [Int] GROUP BY [Tabelle1].[Spalte1];",
+      "sql_query": "SELECT [Gruppenspalte], SUM([Zahlenspalte]) AS [Gesamtsumme] FROM [Tabelle1] WHERE [Filterspalte] <> [Int] GROUP BY [Gruppenspalte];",
       "text": true
     },
     {
-      "sql_query": "SELECT MAX([Tabelle1].[Spalte1]) - MIN([Tabelle1].[Spalte1]) AS [Differenz] FROM [Tabelle1];",
+      "sql_query": "SELECT MAX([Zahlenspalte]) - MIN([Zahlenspalte]) AS [Differenz] FROM [Tabelle1];",
       "text": true
     },
     {
-      "sql_query": "SELECT [Tabelle1].[Spalte1], COUNT([Tabelle1].[Spalte2]) FROM [Tabelle1] GROUP BY [Tabelle1].[Spalte1] HAVING SUM([Tabelle1].[Spalte2]) > [Int];",
+      "sql_query": "SELECT [Gruppenspalte], COUNT(*) AS [AnzahlName] FROM [Tabelle1] GROUP BY [Gruppenspalte] HAVING SUM([Zahlenspalte]) > [Int];",
       "text": true
     },
     {
-      "sql_query": "SELECT ROUND(AVG([Tabelle1].[Spalte1]), 2) FROM [Tabelle1];",
+      "sql_query": "SELECT ROUND(AVG([Zahlenspalte]), [Nachkommastellen]) FROM [Tabelle1];",
       "text": true
     },
     {
-      "sql_query": "SELECT [Tabelle1].[Spalte1], MIN([Tabelle1].[Spalte2]), MAX([Tabelle1].[Spalte2]) FROM [Tabelle1] GROUP BY [Tabelle1].[Spalte1];",
+      "sql_query": "SELECT [Gruppenspalte], MIN([Zahlenspalte]) AS [Minimum], MAX([Zahlenspalte]) AS [Maximum] FROM [Tabelle1] GROUP BY [Gruppenspalte];",
       "text": true
     }]
 }

@@ -4,17 +4,14 @@ This module defines the hierarchy of alle pages. Each function with
 :code:`@ui.page("path")` builds a page for the specific path.
 """
 from abc import ABC, abstractmethod
-from collections.abc import Callable, Coroutine
-from typing import Any, Literal
+from collections.abc import Awaitable, Callable
+from typing import Any
 
-from nicegui.element import Element
-
-import logger_module
-from collections.abc import Awaitable
-
-from nicegui import ui, Client, app
+from nicegui import Client, app, ui
 from nicegui.elements.card import Card
 from nicegui.elements.label import Label
+
+import logger_module
 
 
 class Page(ABC):
@@ -74,10 +71,16 @@ class MiniCard(Card):
         super().classes('bg-secondary rounded-borders')
 
 
-from licenses import licenses
-from courses import choose_course_page, course_page
-from db_generation import gen_01_choose_topic_page, gen_02_choose_tables_page, gen_03_choose_attributes_page, gen_04_create_database_page, upload_page
 import instructions_page
+from courses import choose_course_page, course_page
+from db_generation import (
+    gen_01_choose_topic_page,
+    gen_02_choose_tables_page,
+    gen_03_choose_attributes_page,
+    gen_04_create_database_page,
+    upload_page,
+)
+from licenses import licenses
 
 PRETEST_LINK: str = "https://cryptpad.fr/form/#/2/form/view/rEpyzVy1ixXJbHELucLHyHNXjWjd9ByDePDkkDOu2C0/"
 POSTTEST_LINK: str = "https://cryptpad.fr/form/#/2/form/view/v1pD9HRuMrT9mytSd2yxBCkn9T6rXGQCr21Pndo-Lk8/"
@@ -141,11 +144,11 @@ async def wait_for_ai_response_dialog(ai_call: Callable[[], Awaitable[Any]]) -> 
 
     try:
         await ai_call()
-    except Exception as e:
+    except Exception:
         # Ensure that dialog is closed when an error occurs
         # noinspection async-call
         dialog.close()
-        raise e
+        raise
     else:
         # noinspection async-call
         dialog.close()

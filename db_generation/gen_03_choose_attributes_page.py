@@ -1,15 +1,13 @@
 """Module for page where user can choose attributes"""
-from typing import override
 import re
-import numpy
+from typing import override
 
-from nicegui.elements.grid import Grid
+from nicegui import app, events, ui
 from nicegui.elements.input import Input
-from nicegui import ui, app, events
 
 import databaise
-from base_models import DatabaseStructure0, DatabaseStructure1, _Table1
 import pages
+from base_models import DatabaseStructure0, DatabaseStructure1
 
 
 class ChooseAttributesPage(pages.Page):
@@ -31,17 +29,16 @@ class ChooseAttributesPage(pages.Page):
         topic = self._pre_database_build.topic
         tables = self._pre_database_build.tables
 
-        with pages.MainCard():
-            with ui.column():
-                ui.markdown(f"Attribute der Tabellen für die Datenbank {topic}")
-                ui.restructured_text("Überprüfe, ob die Attribute für die Tabellen sinnvoll sind. "
-                                      "Du kannst sie auch noch anpassen vor dem nächsten Schritt.")
+        with pages.MainCard(), ui.column():
+            ui.markdown(f"Attribute der Tabellen für die Datenbank {topic}")
+            ui.restructured_text("Überprüfe, ob die Attribute für die Tabellen sinnvoll sind. "
+                                    "Du kannst sie auch noch anpassen vor dem nächsten Schritt.")
 
-                with ui.grid(columns=3):
-                    for table, table_number in zip(tables, range(len(tables))):
-                        self._table_uis.append(ChooseAttributesPage.TableUI(self, table_number, table))
+            with ui.grid(columns=3):
+                for table, table_number in zip(tables, range(len(tables))):
+                    self._table_uis.append(ChooseAttributesPage.TableUI(self, table_number, table))
 
-                ui.button("Senden", on_click=lambda: self._next_page())
+            ui.button("Senden", on_click=lambda: self._next_page())
         ui.keyboard(on_key=self._handle_key, ignore=[])
         ui.timer(0.1, lambda: pages.wait_for_ai_response_dialog(self._start_prompt), once=True)
 
@@ -75,8 +72,7 @@ class ChooseAttributesPage(pages.Page):
         def _table_ui(self) -> None:
             with pages.MiniCard(), ui.column():
                 ui.label(self.table_name)
-                attribute_counter = 0
-                for attribute in self.table_attributes:
+                for attribute_counter, attribute in enumerate(self.table_attributes):
                     with ui.row():
                         attribute_input: Input = ui.input(f"Attribut {attribute_counter + 1}")
                         attribute_input.value = attribute
@@ -85,7 +81,6 @@ class ChooseAttributesPage(pages.Page):
                         remove_button = ui.button(icon="delete").props("color=negative")
                         remove_button.on("click", lambda i=attribute_counter:
                             self._choose_attribute_page._on_remove_button_click(self.table_number, i))
-                    attribute_counter += 1
                 add_button = ui.button(icon="add").props("color=positive").classes("w-full")
                 add_button.on("click", lambda: self._choose_attribute_page._on_add_button_click(self.table_number))
 
@@ -112,7 +107,7 @@ class ChooseAttributesPage(pages.Page):
     def _next_page(self) -> None:
         """Saves attributes and redirects to :class:`db_generation.gen_04_create_database_page`"""
 
-        if any([len(table.attributes) < 1 for table in self._post_database_build.tables]):
+        if any(len(table.attributes) < 1 for table in self._post_database_build.tables):
             with ui.dialog() as dialog, ui.card(), ui.column():
                 ui.label("In einer oder mehrerer Tabellen sind keine Attribute vorhanden. Bitte füge in allen Tabelle "
                          "Attribute hinzu und versuche es erneut. "
@@ -121,8 +116,8 @@ class ChooseAttributesPage(pages.Page):
             dialog.open()
             return
 
-        if any([any([re.sub("[_]", "", databaise.namingConventions(attribute)) == ""
-                 for attribute in table.attributes]) for table in self._post_database_build.tables]):
+        if any(any(re.sub("[_]", "", databaise.namingConventions(attribute)) == ""
+                 for attribute in table.attributes) for table in self._post_database_build.tables):
             with ui.dialog() as dialog, ui.card(), ui.column():
                 ui.label("Ein oder mehrere Attribute haben keinen gültigen Namen. Bitte überprüfe die Attributsnamen "
                           "und versuche es erneut.")

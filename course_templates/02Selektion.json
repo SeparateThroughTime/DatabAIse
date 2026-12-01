@@ -1,31 +1,31 @@
 {
   "exercise_solutions":[
     {
-      "sql_query": "SELECT [Tabelle1].[Spalte1], [Tabelle1].[Spalte2] FROM [Tabelle1] WHERE [Tabelle1].[Spalte1] = '[Varchar]';",
+      "sql_query": "SELECT [Tabelle1].[Spalte1], [Tabelle1].[Spalte2] FROM [Tabelle1] WHERE [Textspalte] = '[Varchar]';",
       "text": false
     },
     {
-      "sql_query": "SELECT [Tabelle1].[Spalte1], [Tabelle1].[Spalte2] FROM [Tabelle1] WHERE [Tabelle1].[Spalte2] > [Int];",
+      "sql_query": "SELECT [Tabelle1].[Spalte1], [Tabelle1].[Spalte2] FROM [Tabelle1] WHERE [Zahlenspalte] > [Int];",
       "text": false
     },
     {
-      "sql_query": "SELECT [Tabelle1].[Spalte1], [Tabelle1].[Spalte2] FROM [Tabelle1] WHERE [Tabelle1].[Spalte1] BETWEEN [Int] AND [Int];",
+      "sql_query": "SELECT [Tabelle1].[Spalte1], [Tabelle1].[Spalte2] FROM [Tabelle1] WHERE [Zahlenspalte] BETWEEN [Int1] AND [Int2];",
       "text": false
     },
     {
-      "sql_query": "SELECT [Tabelle1].[Spalte1], [Tabelle1].[Spalte2] FROM [Tabelle1] WHERE [Tabelle1].[Spalte2] LIKE '[VARCHAR]%';",
+      "sql_query": "SELECT [Tabelle1].[Spalte1], [Tabelle1].[Spalte2] FROM [Tabelle1] WHERE [Textspalte] LIKE '[Varchar]%';",
       "text": true
     },
     {
-      "sql_query": "SELECT [Tabelle1].[Spalte1], [Tabelle1].[Spalte2], [Tabelle1].[Spalte3] FROM [Tabelle1] WHERE [Tabelle1].[Spalte1] <= [Int] AND [Tabelle1].[Spalte3] LIKE '%[VARCHAR]%';",
+      "sql_query": "SELECT [Tabelle1].[Spalte1], [Tabelle1].[Spalte2], [Tabelle1].[Spalte3] FROM [Tabelle1] WHERE [Zahlenspalte] <= [Int] AND [Textspalte] LIKE '%[Varchar]%';",
       "text": false
     },
     {
-      "sql_query": "SELECT [Tabelle1].[Spalte1], [Tabelle1].[Spalte2], [Tabelle1].[Spalte3] FROM [Tabelle1] WHERE [Tabelle1].[Spalte1] BETWEEN [Int] AND [Int] OR [Tabelle1].[Spalte1] = [Int];",
+      "sql_query": "SELECT [Tabelle1].[Spalte1], [Tabelle1].[Spalte2], [Tabelle1].[Spalte3] FROM [Tabelle1] WHERE ([Zahlenspalte] BETWEEN [Int1] AND [Int2]) OR ([Zahlenspalte] = [Int3]);",
       "text": true
     },
     {
-      "sql_query": "SELECT [Tabelle1].[Spalte1], [Tabelle1].[Spalte2] FROM [Tabelle1] WHERE [Tabelle1].[Spalte1] NOT LIKE '%[VARCHAR]';",
+      "sql_query": "SELECT [Tabelle1].[Spalte1], [Tabelle1].[Spalte2] FROM [Tabelle1] WHERE [Textspalte] NOT LIKE '%[Varchar]';",
       "text": true
     },
     {

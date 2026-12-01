@@ -5,7 +5,6 @@ is necessary to instantiate them to instantiate a DatabaseStructureX class.
 """
 
 from enum import StrEnum
-from typing import Optional
 
 from pydantic import BaseModel, Field, model_validator
 
@@ -35,6 +34,7 @@ class _Solution(BaseModel):
 
     sql_query: str
     text: bool
+
 
 class CourseTemplate(BaseModel):
     """BaseModel for course templates.
@@ -86,12 +86,12 @@ class _Attribute(BaseModel):
 
     name: str
     type: Type
-    x: Optional[int] = None
-    y: Optional[int] = None
+    x: int | None = None
+    y: int | None = None
     primary_key: bool = False
     foreign_key: bool = False
-    foreign_ref_table_name: Optional[str] = None
-    foreign_ref_attribute_name: Optional[str] = None
+    foreign_ref_table_name: str | None = None
+    foreign_ref_attribute_name: str | None = None
 
 
 class _Table1(BaseModel):
@@ -108,26 +108,30 @@ class _Table1(BaseModel):
 class _Table2(_Table1):
     """BaseModel for tables with full attributes.
 
+    :ivar name: Name of the table.
     :ivar attributes: List of attributes.
     """
 
-    attributes: list[_Attribute] = Field(
-        description=(
-            "The table attributes. Every data entry must contain exactly one value "
-            "for each attribute, in this order."
-        )
-    )
+    name: str
+    attributes: list[_Attribute]
 
     def get_primary_key_indices(self) -> list[int]:
         return [i for i, attribute in enumerate(self.attributes) if attribute.primary_key]
 
-
     def get_foreign_key_indices(self) -> list[int]:
-        return[i for i, attribute in enumerate(self.attributes) if attribute.foreign_key]
-
+        return [i for i, attribute in enumerate(self.attributes) if attribute.foreign_key]
 
     def get_attribute_index(self, attribute_name: str) -> int:
-        return next(i for i in range(len(self.attributes)) if self.attributes[i].name == attribute_name)
+        try:
+            return next(i for i in range(len(self.attributes)) if self.attributes[i].name == attribute_name)
+        except StopIteration:
+            raise ValueError(f"Attribute not found: {attribute_name}")
+
+    def get_attribute(self, attribute_name: str) -> _Attribute:
+        try:
+            return next(attribute for attribute in self.attributes if attribute.name == attribute_name)
+        except StopIteration:
+            raise ValueError(f"Attribute not found: {attribute_name}")
 
 
 class _Table3(_Table2):
@@ -149,8 +153,7 @@ class _Table3(_Table2):
                 )
         return self
 
-
-    def get_column(self, index: int) ->  list[str]:
+    def get_column(self, index: int) -> list[str]:
         return [entry.data_points[index] for entry in self.data_entries]
 
 
@@ -190,6 +193,7 @@ ORPHANED_MAX = 5
 UNREFERENCED_MIN = 2
 UNREFERRED_MAX = 3
 
+
 class DatabaseStructure3(BaseModel):
     """Basemodel for database with data.
 
@@ -203,28 +207,30 @@ class DatabaseStructure3(BaseModel):
     @model_validator(mode="after")
     def validate_stray_records(self) -> "DatabaseStructure3":
         entity_tables, junction_tables = self.split_entity_junction_tables()
-        one_many_orphaned, one_many_unreferenced = self._count_stray_records(entity_tables)
-        many_many_orphaned, many_many_unreferenced = self._count_stray_records(junction_tables)
+        one_many_orphaned, one_many_unreferenced = self._count_stray_records(
+            entity_tables)
+        many_many_orphaned, many_many_unreferenced = self._count_stray_records(
+            junction_tables)
 
         exceptions = [val_exc for val_exc, condition in [
             (ValueError(f"Only {one_many_orphaned} orphaned records found in one-to-many relations. "
-                       f"{ORPHANED_MIN} are expected."),
-            one_many_orphaned < ORPHANED_MIN),
+                        f"{ORPHANED_MIN} are expected."),
+             one_many_orphaned < ORPHANED_MIN),
             (ValueError(f"Only {many_many_orphaned} orphaned records found in many-to-many relations. "
-                       f"{ORPHANED_MIN} are expected."),
-            many_many_orphaned < ORPHANED_MIN),
+                        f"{ORPHANED_MIN} are expected."),
+             many_many_orphaned < ORPHANED_MIN),
             (ValueError(f"Only {one_many_unreferenced} unreferenced records found in one-to-many relations. "
-                       f"{UNREFERENCED_MIN} are expected."),
-            one_many_unreferenced < UNREFERENCED_MIN),
-            (ValueError(f"Only {one_many_orphaned} unreferenced records found in many-to-many relations. "
-                       f"{UNREFERENCED_MIN} are expected."),
-            many_many_unreferenced < UNREFERENCED_MIN)]
-                      if condition]
+                        f"{UNREFERENCED_MIN} are expected."),
+             one_many_unreferenced < UNREFERENCED_MIN),
+            (ValueError(f"Only {many_many_unreferenced} unreferenced records found in many-to-many relations. "
+                        f"{UNREFERENCED_MIN} are expected."),
+             many_many_unreferenced < UNREFERENCED_MIN)]
+            if condition]
         if exceptions:
-            raise ExceptionGroup("One or more errors depending stray record validation occurred.", exceptions)
+            raise ExceptionGroup(
+                "One or more errors depending stray record validation occurred.", exceptions)
 
         return self
-
 
     def split_entity_junction_tables(self) -> tuple[list[_Table3], list[_Table3]]:
         entity_tables: list[_Table3] = []
@@ -240,7 +246,6 @@ class DatabaseStructure3(BaseModel):
                 entity_tables.append(table)
         return entity_tables, junction_tables
 
-
     def _count_stray_records(self, table_selection: list[_Table3]) -> tuple[int, int]:
         orphaned = 0
         unreferenced = 0
@@ -248,10 +253,12 @@ class DatabaseStructure3(BaseModel):
             for foreign_key_index in table.get_foreign_key_indices():
                 foreign_keys = table.get_column(foreign_key_index)
                 # noinspection bad-argument-type
-                ref_table = self.get_table(table.attributes[foreign_key_index].foreign_ref_table_name)
+                ref_table = self.get_table(
+                    table.attributes[foreign_key_index].foreign_ref_table_name)
                 ref_attribute_name = table.attributes[foreign_key_index].foreign_ref_attribute_name
                 # noinspection bad-argument-type
-                ref_ids = ref_table.get_column(ref_table.get_attribute_index(ref_attribute_name))
+                ref_ids = ref_table.get_column(
+                    ref_table.get_attribute_index(ref_attribute_name))
                 for foreign_key in foreign_keys:
                     if foreign_key not in ref_ids:
                         orphaned += 1
@@ -260,6 +267,10 @@ class DatabaseStructure3(BaseModel):
                         unreferenced += 1
         return orphaned, unreferenced
 
-
     def get_table(self, table_name: str) -> _Table3:
-        return next(table for table in self.tables if table.name == table_name)
+        try:
+            return next(table for table in self.tables if table.name == table_name)
+        except StopIteration:
+            print(f"Available tables: {[table.name for table in self.tables]}")
+            raise ValueError(f"Table '{table_name}' not found\n"
+                             f"Available tables: {[table.name for table in self.tables]}")
