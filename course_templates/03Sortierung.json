@@ -1,51 +1,51 @@
 {
   "exercise_solutions": [
     {
-      "sql_query": "SELECT [Tabelle1].[Spalte1], [Tabelle1].[Spalte2 Typ Varchars] FROM [Tabelle1] ORDER BY [Tabelle1].[Spalte2 Typ Varchars];",
+      "sql_query": "SELECT [Tabelle1].[Spalte1], [Tabelle1].[VarcharSpalte] FROM [Tabelle1] ORDER BY [Tabelle1].[VarcharSpalte];",
       "text": false
     },
     {
-      "sql_query": "SELECT [Tabelle1].[Spalte1], [Tabelle1].[Spalte2 Typ Int] FROM [Tabelle1] ORDER BY [Tabelle1].[Spalte2 Typ Int] DESC;",
+      "sql_query": "SELECT [Tabelle1].[Spalte1], [Tabelle1].[IntSpalte] FROM [Tabelle1] ORDER BY [Tabelle1].[IntSpalte] DESC;",
       "text": false
     },
     {
-      "sql_query": "SELECT [Tabelle1].[Spalte1 Typ Int], [Tabelle1].[Spalte2 Typ Varchars] FROM [Tabelle1] ORDER BY [Tabelle1].[Spalte1 Typ Int] ASC, [Tabelle1].[Spalte2 Typ Varchars] DESC;",
+      "sql_query": "SELECT [Tabelle1].[IntSpalte], [Tabelle1].[VarcharSpalte] FROM [Tabelle1] ORDER BY [Tabelle1].[IntSpalte] ASC, [Tabelle1].[VarcharSpalte] DESC;",
       "text": false
     },
     {
-      "sql_query": "SELECT * FROM [Tabelle1] ORDER BY [Tabelle1].[Spalte1 Typ Date];",
+      "sql_query": "SELECT * FROM [Tabelle1] ORDER BY [Tabelle1].[DatumsSpalte];",
       "text": false
     },
     {
-      "sql_query": "SELECT [Tabelle1].[Spalte1 Typ Int] AS [NeuerName], [Tabelle1].[Spalte2 Typ Varchars] FROM [Tabelle1] ORDER BY [NeuerName] DESC;",
+      "sql_query": "SELECT [Tabelle1].[IntSpalte] AS [NeuerName], [Tabelle1].[VarcharSpalte] FROM [Tabelle1] ORDER BY [NeuerName] DESC;",
       "text": true
     },
     {
-      "sql_query": "SELECT [Tabelle1].[Spalte1 Typ Varchars] AS [Name], [Tabelle1].[Spalte2 Typ Int] FROM [Tabelle1] ORDER BY [Name] ASC;",
+      "sql_query": "SELECT [Tabelle1].[VarcharSpalte] AS [Name], [Tabelle1].[IntSpalte] FROM [Tabelle1] ORDER BY [Name] ASC;",
       "text": true
     },
     {
-      "sql_query": "SELECT [Tabelle1].[Spalte1], [Tabelle1].[Spalte2 Typ Float] FROM [Tabelle1] WHERE [Tabelle1].[Spalte2 Typ Float] > 100 ORDER BY [Tabelle1].[Spalte2 Typ Float] DESC;",
+      "sql_query": "SELECT [Tabelle1].[Spalte1], [Tabelle1].[FloatSpalte] FROM [Tabelle1] WHERE [Tabelle1].[FloatSpalte] > [DEC] ORDER BY [Tabelle1].[FloatSpalte] DESC;",
       "text": true
     },
     {
-      "sql_query": "SELECT [Tabelle1].[Spalte1 Typ Int], [Tabelle1].[Spalte2 Typ Int], [Tabelle1].[Spalte3 Typ Int] FROM [Tabelle1] ORDER BY [Tabelle1].[Spalte1 Typ Int], [Tabelle1].[Spalte2 Typ Int], [Tabelle1].[Spalte3 Typ Int] DESC;",
+      "sql_query": "SELECT [Tabelle1].[IntSpalte1], [Tabelle1].[IntSpalte2], [Tabelle1].[IntSpalte3] FROM [Tabelle1] ORDER BY [Tabelle1].[IntSpalte1], [Tabelle1].[IntSpalte2], [Tabelle1].[IntSpalte3] DESC;",
       "text": true
     },
     {
-      "sql_query": "SELECT [Tabelle1].[Spalte1 Typ Varchars] FROM [Tabelle1] ORDER BY [Tabelle1].[Spalte1 Typ Varchars];",
+      "sql_query": "SELECT [Tabelle1].[VarcharSpalte] FROM [Tabelle1] ORDER BY [Tabelle1].[VarcharSpalte];",
       "text": true
     },
     {
-      "sql_query": "SELECT [Tabelle1].[Spalte1], [Tabelle1].[Spalte2 Typ Varchars] FROM [Tabelle1] ORDER BY [Tabelle1].[Spalte2 Typ Varchars] ASC, [Tabelle1].[Spalte1] ASC;",
+      "sql_query": "SELECT [Tabelle1].[Spalte1], [Tabelle1].[VarcharSpalte] FROM [Tabelle1] ORDER BY [Tabelle1].[VarcharSpalte] ASC, [Tabelle1].[Spalte1] ASC;",
       "text": true
     },
     {
-      "sql_query": "SELECT [Tabelle1].[Spalte1], [Tabelle1].[Spalte2 Typ Date] FROM [Tabelle1] ORDER BY [Tabelle1].[Spalte2 Typ Date] DESC, [Tabelle1].[Spalte1] ASC;",
+      "sql_query": "SELECT [Tabelle1].[Spalte1], [Tabelle1].[DatumsSpalte] FROM [Tabelle1] ORDER BY [Tabelle1].[DatumsSpalte] DESC, [Tabelle1].[Spalte1] ASC;",
       "text": true
     },
     {
-      "sql_query": "SELECT [Tabelle1].[Spalte1 Typ Varchars] FROM [Tabelle1] WHERE [Tabelle1].[Spalte1 Typ Varchars] LIKE 'A%' ORDER BY [Tabelle1].[Spalte1 Typ Varchars];",
+      "sql_query": "SELECT [Tabelle1].[VarcharSpalte] FROM [Tabelle1] WHERE [Tabelle1].[VarcharSpalte] LIKE '[Varchar]%' ORDER BY [Tabelle1].[VarcharSpalte];",
       "text": true
     },
     {
@@ -53,11 +53,11 @@
       "text": true
     },
     {
-      "sql_query": "SELECT [Tabelle1].[Spalte1], [Tabelle1].[Spalte2 Typ Varchars] FROM [Tabelle1] ORDER BY [Tabelle1].[Spalte2 Typ Varchars] IS NULL, [Tabelle1].[Spalte2 Typ Varchars] ASC;",
+      "sql_query": "SELECT [Tabelle1].[Spalte1], [Tabelle1].[VarcharSpalte] FROM [Tabelle1] WHERE [Tabelle1].[VarcharSpalte] IS NOT NULL ORDER BY [Tabelle1].[VarcharSpalte] ASC;",
       "text": true
     },
     {
-      "sql_query": "SELECT [Tabelle1].[Spalte1], [Tabelle1].[Spalte2] FROM [Tabelle1] ORDER BY [Tabelle1].[Spalte3 Typ Int] DESC;",
+      "sql_query": "SELECT [Tabelle1].[Spalte1], [Tabelle1].[Spalte2] FROM [Tabelle1] ORDER BY [Tabelle1].[IntSpalte] DESC;",
       "text": true
     }
   ]

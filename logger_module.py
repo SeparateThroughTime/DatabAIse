@@ -13,6 +13,7 @@ def create_logger(name: str) -> logging.Logger:
     :return:
     """
     logger = logging.getLogger("databaise") if name == "" else logging.getLogger(f"databaise.{name}")
+
     if logger.hasHandlers():
         return logger
 

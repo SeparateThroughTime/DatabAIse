@@ -1,14 +1,14 @@
 """Module for page where user can choose tables."""
 import logging
+import re
 from typing import override
 
-from nicegui import ui, app, events
+from nicegui import app, events, ui
 
 import databaise
 import logger_module
-from base_models import DatabaseStructure0
 import pages
-import re
+from base_models import DatabaseStructure0
 
 logger: logging.Logger = logger_module.create_logger(__name__)
 
@@ -42,9 +42,8 @@ class ChooseTablesPage(pages.Page):
             ui.restructured_text("Überprüfe, ob du folgende Tabellen für die Datenbank nutzen möchtest. "
                                  "Du kannst sie vor dem nächsten Schritt noch abändern.")
 
-            with pages.SubCard():
-                with ui.grid(columns=4):
-                    self._tables_ui()
+            with pages.SubCard(), ui.grid(columns=4):
+                self._tables_ui()
 
             ui.button("Senden", on_click=lambda: self._next_page())
 

@@ -1,14 +1,15 @@
 """Module for page where user can upload a database."""
 
+import json
 from typing import override
 
+from nicegui import app, events, ui
 from nicegui.elements.button import Button
 from nicegui.elements.label import Label
-from nicegui import ui, app, events
 from nicegui.elements.upload_files import FileUpload
 
-import databaise
 import pages
+from data_conversion import database_structure
 
 
 class UploadPage(pages.Page):
@@ -19,21 +20,21 @@ class UploadPage(pages.Page):
     def _nav_list_setter(self, val):
         self._nav_list = [pages.Pages.HOME, pages.Pages.UPLOAD_DATABASE]
 
-
     @override
     def get_page(self) -> None:
         """Function to build the page"""
 
-        with pages.MainCard():
-            with ui.column():
-                ui.markdown("Datenbank hochladen")
-                ui.restructured_text("Hier kannst du deine bereits erstellte Datenbank hochladen. Bitte beachte, dass nur Datenbanken funktionieren, die mit diesem Tool erstellt wurden.")
-                ui.upload(label="SQL-File", max_file_size=512288, on_upload=lambda e: self._on_upload(e.file),
-                          auto_upload=True, on_rejected=self._on_rejected).props('accept=".sql"')
-                self._err_label = pages.ErrorLabel("Keine Datei ausgewählt!")
-                self._err_label.visible = False
-                self._course_button = ui.button("Zur Kurswahl", on_click=self._next_page).props("disable")
-                ui.keyboard(on_key=self._handle_key)
+        with pages.MainCard(), ui.column():
+            ui.markdown("Datenbank hochladen")
+            ui.restructured_text(
+                "Hier kannst du deine bereits erstellte Datenbank hochladen. Bitte beachte, dass nur Datenbanken funktionieren, die mit diesem Tool erstellt wurden.")
+            ui.upload(label="SQL-File", max_file_size=512288, on_upload=lambda e: self._on_upload(e.file),
+                      auto_upload=True, on_rejected=self._on_rejected).props('accept=".sql"')
+            self._err_label = pages.ErrorLabel("Keine Datei ausgewählt!")
+            self._err_label.visible = False
+            self._course_button = ui.button(
+                "Zur Kurswahl", on_click=self._next_page).props("disable")
+            ui.keyboard(on_key=self._handle_key)
 
 
     @override
@@ -44,7 +45,6 @@ class UploadPage(pages.Page):
     def _handle_key(self, e: events.KeyEventArguments) -> None:
         if e.action.keydown and e.key.enter:
             self._next_page()
-
 
     def _next_page(self) -> None:
         """Redirects to :class:`courses.choos_course_page` if upload was successful."""
@@ -61,15 +61,17 @@ class UploadPage(pages.Page):
 
         sql_string = await sql_file.text()
         app.storage.user["sql_string"] = sql_string
-        app.storage.user["database_build"] = {pages.Pages.UPLOAD_DATABASE: databaise.sql_to_db_structure_3(
-            sql_string, disable_debug=False).model_dump()}
+        database = database_structure.sql_to_db_structure_3(sql_string, disable_debug=False)
+        app.storage.user["database_build"] = {pages.Pages.UPLOAD_DATABASE: database.model_dump()}
+        print(database.model_dump_json(indent=2))
         app.storage.user["courses"] = {}
         self._course_button.props(remove="disable")
         self._err_label.visible = False
 
+    # noinspection unused-parameter
 
     def _on_rejected(self, e) -> None:
         """Notify user for file rejection"""
 
-        self._err_label.text = f"Fehler beim Upload. Eventuell is die Datei zu groß oder der falsche Dateityp."
+        self._err_label.text = "Fehler beim Upload. Eventuell is die Datei zu groß oder der falsche Dateityp."
         self._err_label.visible = True

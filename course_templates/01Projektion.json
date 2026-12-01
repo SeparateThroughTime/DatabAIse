@@ -25,39 +25,39 @@
       "text": true
     },
     {
-      "sql_query": "SELECT * FROM [Tabelle1];",
+      "sql_query": "SELECT DISTINCT [Tabelle1].[Spalte1] FROM [Tabelle1];",
       "text": false
     },
     {
-      "sql_query": "SELECT [Tabelle1].[Spalte1] FROM [Tabelle1];",
-      "text": true
+      "sql_query": "SELECT DISTINCT [Tabelle1].[Spalte1], [Tabelle1].[Spalte2] FROM [Tabelle1];",
+      "text": false
     },
     {
       "sql_query": "SELECT [Tabelle1].[Spalte1] AS [NeuerName] FROM [Tabelle1];",
       "text": true
     },
     {
-      "sql_query": "SELECT [Tabelle1].[Spalte1], [Tabelle1].[Spalte2] FROM [Tabelle1];",
+      "sql_query": "SELECT [Tabelle1].[Spalte1] AS [NeuerName1], [Tabelle1].[Spalte2] AS [NeuerName2] FROM [Tabelle1];",
+      "text": false
+    },
+    {
+      "sql_query": "SELECT [Tabelle1].[Spalte1] || ' ' || [Tabelle1].[Spalte2] AS [NeuerName] FROM [Tabelle1];",
       "text": true
     },
     {
-      "sql_query": "SELECT [Tabelle1].[Spalte1], [Tabelle1].[Spalte2] FROM [Tabelle1];",
+      "sql_query": "SELECT [Tabelle1].[Spalte1], [Tabelle1].[Spalte2] + [Tabelle1].[Spalte3] AS [NeuerName] FROM [Tabelle1];",
       "text": true
     },
     {
-      "sql_query": "SELECT [Tabelle1].[Spalte1], [Tabelle1].[Spalte2], [Tabelle1].[Spalte3] FROM [Tabelle1];",
+      "sql_query": "SELECT [Tabelle1].[Spalte1], [Tabelle1].[Spalte2], [Tabelle1].[Spalte3] FROM [Tabelle1] LIMIT [Int];",
       "text": true
     },
     {
-      "sql_query": "SELECT * FROM [Tabelle1];",
+      "sql_query": "SELECT [Tabelle1].[Spalte1] FROM [Tabelle1] LIMIT [Int] OFFSET [Int];",
       "text": true
     },
     {
-      "sql_query": "SELECT [Tabelle1].[Spalte1], [Tabelle1].[Spalte2] FROM [Tabelle1];",
-      "text": true
-    },
-    {
-      "sql_query": "SELECT [Tabelle1].[Spalte1], [Tabelle1].[Spalte2] FROM [Tabelle1];",
+      "sql_query": "SELECT [Tabelle1].[Spalte1], [Tabelle1].[Spalte2], [Tabelle1].[Spalte3], [Tabelle1].[Spalte4], [Tabelle1].[Spalte5] FROM [Tabelle1];",
       "text": true
     }
   ]

@@ -2,15 +2,15 @@
 
 import logging
 import os.path
-from typing import override, Optional
-
-from nicegui import ui, app
 import sqlite3
+from typing import override
 
+from nicegui import app, ui
 import databaise
 import logger_module
-from base_models import DatabaseStructure1, DatabaseStructure3
 import pages
+from base_models import DatabaseStructure1, DatabaseStructure3
+from data_conversion import database_structure
 
 logger: logging.Logger = logger_module.create_logger(__name__)
 
@@ -18,7 +18,7 @@ logger: logging.Logger = logger_module.create_logger(__name__)
 class CreateDatabasePage(pages.Page):
 
     _pre_database_build: DatabaseStructure1
-    _post_database_build: Optional[DatabaseStructure3]
+    _post_database_build: DatabaseStructure3 | None
     _sql_string: str
 
     def _nav_list_setter(self, val):
@@ -48,17 +48,18 @@ class CreateDatabasePage(pages.Page):
             self._post_database_build = DatabaseStructure3.model_validate(
                 app.storage.user["database_build"][pages.Pages.CREATE_DATABASE])
 
-        with pages.MainCard():
-            with ui.column():
-                ui.markdown("Erstellen der Datenbank")
-                ui.restructured_text("""Du hast es fast geschafft!
-                                        Die KI hat nun alle Informationen zum Erstellen der Datenbank. Es werden jetzt Relationen zwischen den Tabellen erzeugt und Daten in die Datenbank eingepflegt.
-                                        Es werden möglicherweise noch weitere Tabellen hinzugefügt, damit die Datenbank für alle Aufgaben geeignet ist.
-                                        Dieser Schritt kann unter Umständen 1-2 Minuten brauchen.
-                                        Im Anschluss kannst du die Datenbank als .sql-Datei herunterladen und zur Kurswahl weitergehen.""")
-                with ui.row():
-                    self._download_button()
-                    ui.button("Zur Kurswahl", on_click=lambda: self.navigate_to(pages.Pages.CHOOSE_COURSE))
+        with pages.MainCard(), ui.column():
+            ui.markdown("Erstellen der Datenbank")
+            ui.restructured_text("""Du hast es fast geschafft!
+                Die KI hat nun alle Informationen zum Erstellen der Datenbank. Es werden jetzt Relationen zwischen 
+                den Tabellen erzeugt und Daten in die Datenbank eingepflegt.
+                Es werden möglicherweise noch weitere Tabellen hinzugefügt, damit die Datenbank für alle Aufgaben 
+                geeignet ist.
+                Dieser Schritt kann unter Umständen 1-2 Minuten brauchen.
+                Im Anschluss kannst du die Datenbank als .sql-Datei herunterladen und zur Kurswahl weitergehen.""")
+            with ui.row():
+                self._download_button()
+                ui.button("Zur Kurswahl", on_click=lambda: self.navigate_to(pages.Pages.CHOOSE_COURSE))
         if self.prompt:
             ui.timer(0.1, lambda: pages.wait_for_ai_response_dialog(self._start_prompt), once=True)
         logger.info("Page built.")
@@ -76,7 +77,13 @@ class CreateDatabasePage(pages.Page):
         logger.debug("Starting prompt to finalize database.")
         response = await databaise.db_finalize_structure(self._pre_database_build)
         logger.debug("Starting prompt to fill database.")
-        self._post_database_build = await databaise.db_fill(response)
+
+        try:
+            self._post_database_build = await databaise.db_fill(response)
+        except ValueError as e:
+            logger.error(repr(e))
+            raise ValueError("Die KI hat eine ungültige Datenbankstruktur zurückgegeben. Lade die Seite neu, um es " \
+            "erneut zu versuchen.")
 
         self._format_database()
         self.save_progress()
@@ -110,6 +117,10 @@ class CreateDatabasePage(pages.Page):
             table.name = databaise.namingConventions(databaise.replaceUmlauts(table.name))
             for attribute in table.attributes:
                 attribute.name = databaise.namingConventions(databaise.replaceUmlauts(attribute.name))
+                attribute.foreign_ref_table_name = databaise.namingConventions(databaise.replaceUmlauts(
+                    attribute.foreign_ref_table_name))
+                attribute.foreign_ref_attribute_name = databaise.namingConventions(databaise.replaceUmlauts(
+                    attribute.foreign_ref_attribute_name))
             for entry in table.data_entries:
                 for i in range(len(entry.data_points)):
                     entry.data_points[i] = databaise.replaceUmlauts(databaise.removeApostrophes(entry.data_points[i]))

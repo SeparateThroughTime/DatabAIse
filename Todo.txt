@@ -11,3 +11,8 @@
 - Buttons für Sonderzeichen
 
 - Voname/Nachname Dictionary zum Verhindern von DSGVO stuff
+- Design
+- db creation: save steps to jump back
+- diversification of data
+- orphaned and unreferenced data
+- AI help button?

@@ -9,4 +9,5 @@ last_run.log
 /docs/_build
 databases.db
 /out
+/.vscode
 /data_conversion/__pycache__

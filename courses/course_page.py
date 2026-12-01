@@ -9,13 +9,11 @@ import logging
 import sqlite3
 import warnings
 from enum import Enum
+from sqlite3 import Connection, DatabaseError
 from typing import override
 
 import pandas
-from nicegui import ui, app, events
-
-from sqlite3 import Connection
-from sqlite3 import DatabaseError
+from nicegui import app, events, ui
 from nicegui.elements.button import Button
 from nicegui.elements.input import Input
 from nicegui.elements.label import Label
@@ -27,8 +25,8 @@ from pandas.core.frame import DataFrame
 
 import databaise
 import logger_module
-from base_models import DatabaseStructure3, CourseTemplate, Course
 import pages
+from base_models import Course, CourseTemplate, DatabaseStructure3
 
 logger: logging.Logger = logger_module.create_logger("course_page")
 
@@ -107,38 +105,49 @@ class CoursePage(pages.Page):
 
         ui.keyboard(on_key=self._handle_key)
         with pages.MainCard():
-            with ui.column().classes("items-start", remove="items-center"):
-                with ui.row().classes("justify-between"):
-                    self._regenerate_button = ui.button("Kurs neu generieren", on_click=self._regenerate_course)
+
+            with ui.column().classes("items-start", remove="items-center"), ui.row().classes("justify-between"):
+                self._regenerate_button = ui.button("Kurs neu generieren", on_click=self._regenerate_course)
 
             with ui.column():
                 self._topic_markdown = ui.markdown(self._course_name)
-                with pages.SubCard():
-                    with ui.column():
-                        ui.markdown("Hintergrundgeschichte").classes("text-h5")
-                        self._story_textfield = ui.restructured_text("")
+                with pages.SubCard(), ui.column():
+                    ui.markdown("Hintergrundgeschichte").classes("text-h5")
+                    self._story_textfield = ui.restructured_text("")
 
 
-                with pages.SubCard():
-                    with ui.column():
-                        ui.markdown("Aufgabe").classes("text-h5")
-                        with ui.row():
-                            self._previous_button = ui.button("Vorherige Aufgabe",
-                                                    on_click=lambda: self._load_exercise(self._exercise_pointer - 1))
-                            self._next_button = ui.button("Nächste Aufgabe",
-                                                    on_click=lambda: self._load_exercise(self._exercise_pointer + 1))
-                        self._pagination = ui.pagination(1, len(self._course_template.exercise_solutions),
-                                                         direction_links=False)
-                        self._pagination.on("click", self._on_pagination_change)
-                        self._exercise_textfield = ui.restructured_text("")
-                        self._sql_input = ui.textarea(on_change=self._on_sql_input_change)
-                        self._run_button = ui.button("Antwort überprüfen", on_click=self._run_sql)
-                        self._success_feedback_label = pages.SuccessLabel("").set_visibility(False)
-                        self._error_feedback_label = pages.ErrorLabel("").set_visibility(False)
-                        self._wrong_feedback_label = pages.WrongLabel("").set_visibility(False)
-                        self._result_table = ui.table(rows=[{}], columns=[{}])
-                        self._result_table.set_visibility(False)
+                with pages.SubCard(), ui.column():
+                    ui.markdown("Aufgabe").classes("text-h5")
+                    with ui.row():
+                        self._previous_button = ui.button("Vorherige Aufgabe",
+                                                on_click=lambda: self._load_exercise(self._exercise_pointer - 1))
+                        self._next_button = ui.button("Nächste Aufgabe",
+                                                on_click=lambda: self._load_exercise(self._exercise_pointer + 1))
+                    self._pagination = ui.pagination(1, len(self._course_template.exercise_solutions),
+                                                        direction_links=False)
+                    self._pagination.on("click", self._on_pagination_change)
+                    self._exercise_textfield = ui.restructured_text("")
+                    self._sql_input = ui.textarea(on_change=self._on_sql_input_change)
+                    self._run_button = ui.button("Antwort überprüfen", on_click=self._run_sql)
+                    self._success_feedback_label = pages.SuccessLabel("").set_visibility(False)
+                    self._error_feedback_label = pages.ErrorLabel("").set_visibility(False)
+                    self._wrong_feedback_label = pages.WrongLabel("").set_visibility(False)
+                    self._result_table = ui.table(rows=[{}], columns=[{}])
+                    self._result_table.set_visibility(False)
 
+                with ui.card(), ui.column():
+                    ui.markdown("Tabellen der Datenbank").classes("text-h5")
+                    with ui.row():
+                        self._database_tables = []
+                        self._database_structure \
+                            = DatabaseStructure3.model_validate_json(app.storage.user["database_build"])
+                        for table in self._database_structure.tables:
+                            with ui.expansion(table.name):
+                                self._database_tables.append(ui.table(
+                                    columns=[{'name': "name", 'label': "Spalte", 'field': "name"},
+                                            {'name': "type", 'label': "Typ", 'field': "type"}],
+                                    rows=[{"name": attribute.name, "type": attribute.type}
+                                            for attribute in table.attributes]))
                 with ui.card():
                     with ui.column():
                         ui.markdown("Tabellen der Datenbank").classes("text-h5")
@@ -180,7 +189,7 @@ class CoursePage(pages.Page):
         import pandas as pd  # pylint: disable=import-outside-toplevel
 
         if isinstance(df.columns, pd.MultiIndex):
-            raise ValueError('MultiIndex columns are not supported. '
+            raise TypeError('MultiIndex columns are not supported. '
                              'You can convert them to strings using something like '
                              '`df.columns = ["_".join(col) for col in df.columns.values]`.')
 
@@ -214,8 +223,8 @@ class CoursePage(pages.Page):
                     duplicate_counter += 1
                 new_col_names.append(f'{col}{column_suffix}')
             df.columns = new_col_names
-            duplicate_labels = sorted({str(label)
-                                    for label, is_dup in zip(col_labels, duplicate_columns) if is_dup})
+            duplicate_labels = sorted({label for label, is_dup in zip(col_labels, duplicate_columns)
+                                       if is_dup})
             logger.warning(f'The pandas DataFrame has duplicate column names ({duplicate_labels}). '
                       f'The row fields are numbered to keep them unique, while the column labels stay unchanged.')
 
@@ -243,7 +252,7 @@ class CoursePage(pages.Page):
 
         correct_query = self._sample_solutions.exercise_solutions[self._exercise_pointer].sql_query
         correct_result = pandas.read_sql_query(correct_query, self._database_instance)
-        user_input = str(self._sql_input.value or "")
+        user_input = self._sql_input.value or ""
         if user_input == "":
             logger.debug("Method ran with empty user_input and aborts.")
             return
@@ -383,8 +392,8 @@ class CoursePage(pages.Page):
             self._user_answers = course_data["user_answers"]
             self._exercise_pointer = course_data["exercise_pointer"]
             self._exercise_pointer = ((self._exercise_pointer - 1) % len(self._course.exercises)) + 1
-        except KeyError as e:
-            logger.exception(f"{repr(e)}\nError on loading course. Generating new course to proceed.")
+        except KeyError:
+            logger.exception("Error on loading course. Generating new course to proceed.")
             ui.timer(0.1, self._generate_course, once=True)
         else:
             self._ready(course_data["exercise_pointer"])
@@ -411,16 +420,16 @@ class CoursePage(pages.Page):
 
 
     def _on_sql_input_change(self) -> None:
-        sql_input_value = str(self._sql_input.value or "")
+        sql_input_value = self._sql_input.value or ""
         app.storage.user["courses"][self._course_name]["sql_input_value"] = sql_input_value
-        if self._user_answers[self._exercise_pointer] is not None:
-            if self._user_answers[self._exercise_pointer][1] != Proofreading.NO_PROOFREADING:
-                return
+        if (self._user_answers[self._exercise_pointer] is not None
+                and self._user_answers[self._exercise_pointer][1] != Proofreading.NO_PROOFREADING):
+            return
         self._user_answers[self._exercise_pointer] = (sql_input_value, Proofreading.NO_PROOFREADING)
         app.storage.user["courses"][self._course_name]["user_answers"] = self._user_answers
 
 
     def _on_pagination_change(self) -> None:
         logger.debug("Pagination click detected")
-        pagination_value = int(self._pagination.value or 0) - 1
+        pagination_value = (self._pagination.value or 0) - 1
         self._load_exercise(pagination_value)

@@ -2,12 +2,11 @@
 import logging
 from typing import override
 
-from nicegui import ui, app
+from nicegui import app, ui
 
 import databaise
 import logger_module
 import pages
-
 
 logger: logging.Logger = logger_module.create_logger(__name__)
 
@@ -17,8 +16,13 @@ class ChooseCoursePage(pages.Page):
     _course_number: int
     _course_name: str
 
+    def __init__(self, control_group: bool):
+        super().__init__(control_group)
+
+
     def _nav_list_setter(self, val):
         self._nav_list = [pages.Pages.HOME, pages.Pages.CHOOSE_COURSE]
+
 
     @override
     def save_progress(self):
@@ -38,8 +42,8 @@ class ChooseCoursePage(pages.Page):
                     app.storage.user["course_template"] = databaise.course_template_6.model_dump_json()
                 case _:
                     raise ValueError(f"Expected course_number between 1 and 6 but got {self._course_number}.")
-        except ValueError as e:
-            logger.exception(repr(e))
+        except ValueError:
+            logger.exception()
             raise
 
         app.storage.user["course_name"] = self._course_name
@@ -61,8 +65,8 @@ class ChooseCoursePage(pages.Page):
                         app.storage.user["sql_string"] = databaise.course_6_db
                     case _:
                         raise ValueError(f"Expected course_number between 1 and 6 but got {self._course_number}.")
-            except ValueError as e:
-                logger.exception(repr(e))
+            except ValueError:
+                logger.exception()
                 raise
 
 

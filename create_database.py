@@ -9,7 +9,6 @@ Then all databases will be stored inside it.
 """
 
 import sqlite3
-import traceback
 
 con = sqlite3.connect("databases.db")
 cur = con.cursor()
