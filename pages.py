@@ -10,7 +10,7 @@ from typing import Any, Optional, overload
 from collections.abc import Awaitable, Callable
 from typing import Any
 
-from nicegui import Client, app, ui
+from nicegui import Client, app, events, ui
 from nicegui.elements.card import Card
 from nicegui.elements.label import Label
 from nicegui.elements.button_group import ButtonGroup
@@ -104,24 +104,44 @@ class Page(ABC):
 
     @staticmethod
     def _init_default_styles() -> None:
-        ui.colors(primary="#8fb6ff", secondary="#e3b36f", accent="#80acff", dark="#1d1d1d", dark_page="#0d347a")
+        ui.colors(
+            primary="#2563EB",
+            secondary="#0F766E",
+            accent="#B45309",
+            dark="#1E293B",
+            dark_page="#0F172A",
+        )
 
-        ui.button.default_classes('text-center bg-primary q-pa-sm shadow-1')
+        ui.button.default_classes('text-center bg-primary text-white q-pa-sm shadow-1 rounded-lg')
         ui.input.default_classes('')
+        ui.input.default_style('background-color: inherit; border-radius: 8px;')
         ui.label.default_classes('text-left')
         ui.restructured_text.default_classes('text-center')
         ui.restructured_text.default_style('')
         ui.upload.default_classes('text-center shadow-1')
-        ui.table.default_classes('text-left shadow-1')
+        ui.table.default_classes('text-left shadow-1 rounded-lg')
         ui.markdown.default_classes('text-h3')
-        ui.card.default_classes('items-center')
+        ui.card.default_classes('items-center rounded-xl shadow-sm')
         ui.image.default_classes('')
-        ui.header.default_classes('bg-primary fixed-top justify-between')
-        ui.footer.default_classes('bg-secondary fixed-bottom justify-between')
+        ui.header.default_classes('bg-primary fixed-top justify-between text-white')
+        ui.footer.default_classes('bg-secondary fixed-bottom justify-between text-white')
         ui.column.default_classes('items-center w-full')
         ui.row.default_classes('items-center justify-center')
         ui.grid.default_classes('items-center w-full')
-        ui.textarea.default_style('width: 90%; background-color: gainsboro')
+        ui.textarea.default_style('width: 90%; background-color: inherit; border-radius: 8px;')
+
+
+    @staticmethod
+    def _add_dark_mode_toggle() -> None:
+        dark_mode = ui.dark_mode(value=bool(app.storage.user.get("dark_mode", False)))
+
+        def update_dark_mode(event: events.ValueChangeEventArguments) -> None:
+            enabled = bool(event.value)
+            app.storage.user["dark_mode"] = enabled
+            dark_mode.value = enabled
+
+        ui.switch("Dark mode", value=dark_mode.value, on_change=update_dark_mode) \
+            .props("color=white").classes("ml-auto text-white")
 
 
     @staticmethod
@@ -155,6 +175,7 @@ class Page(ABC):
                 "click", lambda: self.navigate_to(Pages.HOME))
             ui.label("DatabAIse").classes('text-h5')
             ui.label(" ")
+            self._add_dark_mode_toggle()
 
 
     def _navigation(self) -> None:
@@ -171,8 +192,11 @@ class Page(ABC):
         """
         with ui.footer(elevated=True):
             ui.link("released under the MIT-License").on(
-                "click", lambda: self.navigate_to(Pages.LICENSE_FILE, new_tab=True))
-            ui.link("utilized software").on("click", lambda: self.navigate_to(Pages.LICENSES))
+                "click", lambda: self.navigate_to(Pages.LICENSE_FILE, new_tab=True)
+            ).style('color: #FFFFFF; text-decoration: underline;')
+            ui.link("utilized software").on(
+                "click", lambda: self.navigate_to(Pages.LICENSES)
+            ).style('color: #FFFFFF; text-decoration: underline;')
             ui.label("developed by David Seßner")
 
 
@@ -216,7 +240,7 @@ class MiniCard(Card):
 
     def __init__(self):
         super().__init__()
-        super().classes('bg-secondary rounded-borders')
+        super().classes('rounded-xl')
 
 
 class BreadcrumbButtonGroup(ButtonGroup):

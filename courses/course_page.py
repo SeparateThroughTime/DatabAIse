@@ -67,7 +67,6 @@ class CoursePage(pages.Page):
     _pagination: Pagination
     _previous_button: Button
     _next_button: Button
-    _database_tables: list[Table]
 
     def _nav_list_setter(self, val):
         self._nav_list = [pages.Pages.HOME, pages.Pages.CHOOSE_COURSE, pages.Pages.COURSE]
@@ -138,34 +137,17 @@ class CoursePage(pages.Page):
                 with ui.card(), ui.column():
                     ui.markdown("Tabellen der Datenbank").classes("text-h5")
                     with ui.row():
-                        self._database_tables = []
                         db_source = pages.Pages.CREATE_DATABASE if pages.Pages.CREATE_DATABASE in \
                             app.storage.user["database_build"] else pages.Pages.UPLOAD_DATABASE
                         self._database_structure = DatabaseStructure3.model_validate(
                             app.storage.user["database_build"][db_source])
                         for table in self._database_structure.tables:
-                            with ui.expansion(table.name):
-                                self._database_tables.append(ui.table(
-                                    columns=[{'name': "name", 'label': "Spalte", 'field': "name"},
-                                            {'name': "type", 'label': "Typ", 'field': "type"}],
-                                    rows=[{"name": attribute.name, "type": attribute.type}
-                                            for attribute in table.attributes]))
-                with ui.card():
-                    with ui.column():
-                        ui.markdown("Tabellen der Datenbank").classes("text-h5")
-                        with ui.row():
-                            self._database_tables = []
-                            db_source = pages.Pages.CREATE_DATABASE if pages.Pages.CREATE_DATABASE in \
-                                app.storage.user["database_build"] else pages.Pages.UPLOAD_DATABASE
-                            self._database_structure = DatabaseStructure3.model_validate(
-                                app.storage.user["database_build"][db_source])
-                            for table in self._database_structure.tables:
-                                with ui.expansion(table.name).classes('bg-secondary'):
-                                    self._database_tables.append(ui.table(
-                                        columns=[{'name': "name", 'label': "Spalte", 'field': "name"},
-                                                {'name': "type", 'label': "Typ", 'field': "type"}],
-                                        rows=[{"name": attribute.name, "type": attribute.type}
-                                                for attribute in table.attributes]))
+                            with ui.expansion(table.name).props('expand-icon-class="text-white"').classes(
+                                    'bg-secondary text-white'):
+                                ui.table(columns=[{'name': "name", 'label': "Spalte", 'field': "name"},
+                                                  {'name': "type", 'label': "Typ", 'field': "type"}],
+                                         rows=[{"name": attribute.name, "type": attribute.type}
+                                                  for attribute in table.attributes]).classes('bg-secondary text-white')
 
         if self._course_name in app.storage.user["courses"]:
             self._load_course_safe()
