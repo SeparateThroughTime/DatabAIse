@@ -139,8 +139,10 @@ class CoursePage(pages.Page):
                     ui.markdown("Tabellen der Datenbank").classes("text-h5")
                     with ui.row():
                         self._database_tables = []
-                        self._database_structure \
-                            = DatabaseStructure3.model_validate_json(app.storage.user["database_build"])
+                        db_source = pages.Pages.CREATE_DATABASE if pages.Pages.CREATE_DATABASE in \
+                            app.storage.user["database_build"] else pages.Pages.UPLOAD_DATABASE
+                        self._database_structure = DatabaseStructure3.model_validate(
+                            app.storage.user["database_build"][db_source])
                         for table in self._database_structure.tables:
                             with ui.expansion(table.name):
                                 self._database_tables.append(ui.table(

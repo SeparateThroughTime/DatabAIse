@@ -29,7 +29,7 @@ class CreateDatabasePage(pages.Page):
     def save_progress(self):
         if not self._post_database_build:
             return
-        self._sql_string = databaise.db_structure_3_to_sql(self._post_database_build)
+        self._sql_string = database_structure.db_structure_3_to_sql(self._post_database_build)
         app.storage.user["sql_string"] = self._sql_string
         app.storage.user["database_build"][pages.Pages.CREATE_DATABASE] = self._post_database_build.model_dump()
         app.storage.user["courses"] = {}
@@ -82,7 +82,7 @@ class CreateDatabasePage(pages.Page):
             self._post_database_build = await databaise.db_fill(response)
         except ValueError as e:
             logger.error(repr(e))
-            raise ValueError("Die KI hat eine ungültige Datenbankstruktur zurückgegeben. Lade die Seite neu, um es " \
+            raise ValueError("Die KI hat eine ungültige Datenbankstruktur zurückgegeben. Lade die Seite neu, um es "
             "erneut zu versuchen.")
 
         self._format_database()

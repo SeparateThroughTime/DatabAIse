@@ -1,5 +1,6 @@
 - nicegui warning: Event listeners changed after initial definition
 - AI tweaking
+    - fokus auf Thema behalten
 - Token analyse
 - Shortcuts
 

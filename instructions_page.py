@@ -29,8 +29,8 @@ class InstructionPage(pages.Page):
                                         
                                      *Zwischen den Schritten kann es zu Wartezeiten kommen, da die Antwort der KI Zeit 
                                      benötigt.
-                                     Bitte gedulde dich und lade nicht die Seite neu. Das führt nur zu neuen Anfragen an
-                                      die KI und verlängert deine Wartezeit.*
+                                     Bitte gedulde dich und lade nicht die Seite neu. Das führt nur zu neuen Anfragen an 
+                                     die KI und verlängert deine Wartezeit.*
                                       
                                      Bevor du anfängst, fülle bitte die Vorumfrage aus, insofern du an der Studie 
                                      teilnimmst.
@@ -48,15 +48,15 @@ class InstructionPage(pages.Page):
             ui.button("Teilnahme an der Nachumfrage", on_click=lambda: ui.navigate.to(
                 pages.POSTTEST_LINK, new_tab=True))
 
-    @staticmethod
-    def _get_control_group_page() -> None:
+
+    def _get_control_group_page(self) -> None:
         ui.restructured_text("""Du kannst direkt mit der Aufgabenbearbeitung loslegen.
                                     Klicke auf **Zur Kurswahl** um zu beginnen.""")
         ui.button("Zur Kurswahl",
                   on_click=lambda: self.navigate_to(pages.Pages.CHOOSE_COURSE))
 
-    @staticmethod
-    def _get_experimental_group_page() -> None:
+
+    def _get_experimental_group_page(self) -> None:
         ui.restructured_text("""Mit dem Tool wirst du Datenbanken zu Themen deiner Wahl mithilfe von KI erstellen.
                                     Zu der Datenbank werden dir entsprechende Aufgaben gestellt.
                                     

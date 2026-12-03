@@ -16,9 +16,6 @@ class ChooseCoursePage(pages.Page):
     _course_number: int
     _course_name: str
 
-    def __init__(self, control_group: bool):
-        super().__init__(control_group)
-
 
     def _nav_list_setter(self, val):
         self._nav_list = [pages.Pages.HOME, pages.Pages.CHOOSE_COURSE]
