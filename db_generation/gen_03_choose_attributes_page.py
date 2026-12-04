@@ -1,6 +1,6 @@
 """Module for page where user can choose attributes"""
 import re
-from typing import override, overload
+from typing import overload, override
 
 from nicegui import app, events, ui
 from nicegui.elements.input import Input

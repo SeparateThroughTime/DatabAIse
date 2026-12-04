@@ -6,6 +6,7 @@ import sqlite3
 from typing import override
 
 from nicegui import app, ui
+
 import databaise
 import logger_module
 import pages

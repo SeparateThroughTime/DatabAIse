@@ -1,7 +1,7 @@
 """Module for the front page."""
 from typing import override
 
-from nicegui import ui, app
+from nicegui import app, ui
 
 import pages
 
@@ -10,7 +10,6 @@ class InstructionPage(pages.Page):
 
     def _nav_list_setter(self, val):
         self._nav_list = [pages.Pages.HOME]
-
 
     @override
     def save_progress(self):
@@ -48,13 +47,11 @@ class InstructionPage(pages.Page):
             ui.button("Teilnahme an der Nachumfrage", on_click=lambda: ui.navigate.to(
                 pages.POSTTEST_LINK, new_tab=True))
 
-
     def _get_control_group_page(self) -> None:
         ui.restructured_text("""Du kannst direkt mit der Aufgabenbearbeitung loslegen.
                                     Klicke auf **Zur Kurswahl** um zu beginnen.""")
         ui.button("Zur Kurswahl",
                   on_click=lambda: self.navigate_to(pages.Pages.CHOOSE_COURSE))
-
 
     def _get_experimental_group_page(self) -> None:
         ui.restructured_text("""Mit dem Tool wirst du Datenbanken zu Themen deiner Wahl mithilfe von KI erstellen.
@@ -64,8 +61,10 @@ class InstructionPage(pages.Page):
                                     klicke auf **Lade Datenbank hoch**.
                                     Falls du noch keine Datenbank erstellt hast, oder eine neue erstellen möchtest,
                                     klicke auf **Erstelle Datenbank**.""")
-        if "database_build" in app.storage.user:
-            if "final" in app.storage.user["database_build"]:
-                ui.button("Zur Kurswahl", on_click=lambda: self.navigate_to(pages.Pages.CHOOSE_COURSE))
-        ui.button("Erstelle Datenbank", on_click=lambda: self.navigate_to(pages.Pages.CHOOSE_TOPIC, prompt=True))
-        ui.button("Lade Datenbank hoch", on_click=lambda: self.navigate_to(pages.Pages.UPLOAD_DATABASE))
+        if "database_build" in app.storage.user and "final" in app.storage.user["database_build"]:
+            ui.button("Zur Kurswahl", on_click=lambda: self.navigate_to(
+                pages.Pages.CHOOSE_COURSE))
+        ui.button("Erstelle Datenbank", on_click=lambda: self.navigate_to(
+            pages.Pages.CHOOSE_TOPIC, prompt=True))
+        ui.button("Lade Datenbank hoch", on_click=lambda: self.navigate_to(
+            pages.Pages.UPLOAD_DATABASE))

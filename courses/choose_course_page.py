@@ -74,26 +74,25 @@ class ChooseCoursePage(pages.Page):
         self._course_name = ""
         self._course_number = 0
 
-        with pages.MainCard():
-            with ui.column():
-                ui.markdown("Kurswahl")
-                ui.restructured_text("Du kannst jetzt einen Kurs auswählen. Die KI wird dann Aufgaben passend zu deiner Datenbank erstellen.\n"
-                                     "Falls du noch nie mit Datenbanken gearbeitet hast, solltest du die Kurse der Reihe nach bearbeiten. "
-                                     "Falls du bereits Erfahrungen hast, mache da weiter, wo du gerade stehst oder über die Themen, mit denen du noch "
-                                     "die größten Schwierigkeiten hast.")
-                with ui.row():
-                    ui.button("Kurs 1: Projektion", on_click=lambda: self._on_course_x(1,
-                                                                                "Kurs 1: Projektion"))
-                    ui.button("Kurs 2: Selektion", on_click=lambda: self._on_course_x(2,
-                                                                                "Kurs 2: Selektion"))
-                    ui.button("Kurs 3: Sortierung", on_click=lambda: self._on_course_x(3,
-                                                                                "Kurs 3: Sortierung"))
-                    ui.button("Kurs 4: Aggregatsfunktionen", on_click=lambda: self._on_course_x(4,
-                                                                                "Kurs 4: Aggregatsfunktionen"))
-                    ui.button("Kurs 5: Join", on_click=lambda: self._on_course_x(5,
-                                                                                "Kurs 5: Join"))
-                    ui.button("Kurs 6: Unterabfragen", on_click=lambda: self._on_course_x(6,
-                                                                                "Kurs 6: Unterabfragen"))
+        with pages.MainCard(),ui.column():
+            ui.markdown("Kurswahl")
+            ui.restructured_text("Du kannst jetzt eWinen Kurs auswählen. Die KI wird dann Aufgaben passend zu deiner Datenbank erstellen.\n"
+                                    "Falls du noch nie mit Datenbanken gearbeitet hast, solltest du die Kurse der Reihe nach bearbeiten. "
+                                    "Falls du bereits Erfahrungen hast, mache da weiter, wo du gerade stehst oder über die Themen, mit denen du noch "
+                                    "die größten Schwierigkeiten hast.")
+            with ui.row():
+                ui.button("Kurs 1: Projektion", on_click=lambda: self._on_course_x(1,
+                                                                            "Kurs 1: Projektion"))
+                ui.button("Kurs 2: Selektion", on_click=lambda: self._on_course_x(2,
+                                                                            "Kurs 2: Selektion"))
+                ui.button("Kurs 3: Sortierung", on_click=lambda: self._on_course_x(3,
+                                                                            "Kurs 3: Sortierung"))
+                ui.button("Kurs 4: Aggregatsfunktionen", on_click=lambda: self._on_course_x(4,
+                                                                            "Kurs 4: Aggregatsfunktionen"))
+                ui.button("Kurs 5: Join", on_click=lambda: self._on_course_x(5,
+                                                                            "Kurs 5: Join"))
+                ui.button("Kurs 6: Unterabfragen", on_click=lambda: self._on_course_x(6,
+                                                                            "Kurs 6: Unterabfragen"))
 
 
     def _on_course_x(self, course_number: int, course_name: str) -> None:

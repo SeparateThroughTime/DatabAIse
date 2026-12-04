@@ -1,5 +1,5 @@
 """Module for Page where user can choose a topic."""
-from typing import override, Optional
+from typing import override
 
 from nicegui import app, events, ui
 from nicegui.elements.input import Input
@@ -30,7 +30,7 @@ class ChooseTopicPage(pages.Page):
         if not "database_build" in app.storage.user or self.prompt:
             app.storage.user["database_build"] = {}
 
-        topic: Optional[str] = None
+        topic: str | None = None
         if pages.Pages.CHOOSE_TOPIC in app.storage.user["database_build"]:
             topic = app.storage.user["database_build"][pages.Pages.CHOOSE_TOPIC]
 

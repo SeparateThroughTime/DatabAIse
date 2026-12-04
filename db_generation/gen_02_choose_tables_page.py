@@ -88,7 +88,7 @@ class ChooseTablesPage(pages.Page):
             dialog.open()
             return
 
-        if any([re.sub("[_]", "", databaise.namingConventions(table)) == "" for table in self._database.tables]):
+        if any(re.sub("[_]", "", databaise.namingConventions(table)) == "" for table in self._database.tables):
             with ui.dialog() as dialog, ui.card(), ui.column():
                 ui.label("Eine oder mehrere Tabellen haben keinen gültigen Namen. Bitte überprüfe die Tabellennamen "
                          "und versuche es erneut.")

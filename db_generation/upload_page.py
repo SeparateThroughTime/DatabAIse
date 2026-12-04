@@ -1,6 +1,5 @@
 """Module for page where user can upload a database."""
 
-import json
 from typing import override
 
 from nicegui import app, events, ui
@@ -36,11 +35,9 @@ class UploadPage(pages.Page):
                 "Zur Kurswahl", on_click=self._next_page).props("disable")
             ui.keyboard(on_key=self._handle_key)
 
-
     @override
     def save_progress(self):
         pass
-
 
     def _handle_key(self, e: events.KeyEventArguments) -> None:
         if e.action.keydown and e.key.enter:
@@ -55,14 +52,15 @@ class UploadPage(pages.Page):
 
         self.navigate_to(pages.Pages.CHOOSE_COURSE)
 
-
     async def _on_upload(self, sql_file: FileUpload) -> None:
         """Safes uploaded file in user storage."""
 
         sql_string = await sql_file.text()
         app.storage.user["sql_string"] = sql_string
-        database = database_structure.sql_to_db_structure_3(sql_string, disable_debug=False)
-        app.storage.user["database_build"] = {pages.Pages.UPLOAD_DATABASE: database.model_dump()}
+        database = database_structure.sql_to_db_structure_3(
+            sql_string, disable_debug=False)
+        app.storage.user["database_build"] = {
+            pages.Pages.UPLOAD_DATABASE: database.model_dump()}
         print(database.model_dump_json(indent=2))
         app.storage.user["courses"] = {}
         self._course_button.props(remove="disable")

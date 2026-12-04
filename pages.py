@@ -4,16 +4,18 @@ This module defines the hierarchy of alle pages. Each function with
 :code:`@ui.page("path")` builds a page for the specific path.
 """
 from abc import ABC, abstractmethod
+from collections.abc import Awaitable, Callable
 from enum import StrEnum
 from pathlib import Path
-from typing import Any, Optional, overload
-from collections.abc import Awaitable, Callable
-from typing import Any
+from typing import (
+    Any,
+    overload,
+)
 
 from nicegui import Client, app, events, ui
+from nicegui.elements.button_group import ButtonGroup
 from nicegui.elements.card import Card
 from nicegui.elements.label import Label
-from nicegui.elements.button_group import ButtonGroup
 
 
 class Pages(StrEnum):
@@ -53,10 +55,10 @@ class Page(ABC):
 
     @property
     def prompt(self) -> bool:
-        return app.storage.user["prompt"] if "prompt" in app.storage.user else False
+        return app.storage.user.get("prompt", False)
 
 
-    def __init__(self, control_group: bool = False, client: Optional[Client] = None):
+    def __init__(self, control_group: bool = False, client: Client | None = None):
         self.nav_list = None
         self._control_group = control_group
 
@@ -86,7 +88,7 @@ class Page(ABC):
     # noinspection default-argument
     def navigate_to(self, target, *, prompt: bool=False, new_tab: bool=False) -> None:
         if isinstance(target, Pages):
-            app.storage.user["prompt"] = True if prompt else False
+            app.storage.user["prompt"] = bool(prompt)
             target = get_page_link(target, self._control_group)
         elif isinstance(target, str):
             pass
@@ -376,16 +378,15 @@ def generate_dynamic_db_generation_nav_list(current_page: Pages) -> list[Pages]:
         return nav_list
 
     prompt: bool = False
-    if "prompt" in app.storage.user:
-        if app.storage.user["prompt"]:
-            prompt = True
+    if app.storage.user.get("prompt"):
+        prompt = True
 
     db_gen_pages: list[Pages] = \
         [Pages.CHOOSE_TOPIC, Pages.CHOOSE_TABLES, Pages.CHOOSE_ATTRIBUTES, Pages.CREATE_DATABASE]
     def add_page(page: Pages) -> bool:
         if page in app.storage.user["database_build"] or current_page == page:
             nav_list.append(page)
-        return True if current_page == page and prompt else False
+        return bool(current_page == page and prompt)
     for page in db_gen_pages:
         if add_page(page): break
 

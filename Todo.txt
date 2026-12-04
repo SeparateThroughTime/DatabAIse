@@ -4,7 +4,6 @@
 - Token analyse
 - Shortcuts
 
-- Farben hässlich!
 - Attribute durchklicken?
 - Zu viele Tabellen -> max. 10
 	-> dynamisch für Kurse?
@@ -12,8 +11,6 @@
 - Buttons für Sonderzeichen
 
 - Voname/Nachname Dictionary zum Verhindern von DSGVO stuff
-- Design
-- db creation: save steps to jump back
 - diversification of data
 - orphaned and unreferenced data
 - AI help button?
