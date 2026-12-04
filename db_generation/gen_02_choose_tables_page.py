@@ -37,15 +37,19 @@ class ChooseTablesPage(pages.Page):
             self._database: DatabaseStructure0 = DatabaseStructure0.model_validate(
                 app.storage.user["database_build"][pages.Pages.CHOOSE_TABLES])
 
-        with pages.MainCard(), ui.column():
-            ui.markdown("Tabellen der Datenbank")
-            ui.restructured_text("Überprüfe, ob du folgende Tabellen für die Datenbank nutzen möchtest. "
-                                 "Du kannst sie vor dem nächsten Schritt noch abändern.")
+        with pages.MainCard():
+            with ui.column().classes("items-start", remove="items-center"), ui.row().classes("justify-between"):
+                ui.button("Tabellen neu generieren", on_click=lambda: pages.wait_for_ai_response_dialog(
+                    self._start_prompt))
+            with ui.column():
+                ui.markdown("Tabellen der Datenbank")
+                ui.restructured_text("Überprüfe, ob du folgende Tabellen für die Datenbank nutzen möchtest. "
+                                    "Du kannst sie vor dem nächsten Schritt noch abändern.")
 
-            with pages.SubCard(), ui.grid(columns=4):
-                self._tables_ui()
+                with pages.SubCard(), ui.grid(columns=4):
+                    self._tables_ui()
 
-            ui.button("Senden", on_click=lambda: self._next_page())
+                ui.button("Senden", on_click=lambda: self._next_page())
 
         if self.prompt:
             ui.timer(0.1, lambda: pages.wait_for_ai_response_dialog(self._start_prompt), once=True)
@@ -55,6 +59,8 @@ class ChooseTablesPage(pages.Page):
     async def _start_prompt(self) -> None:
         self._database = await databaise.db_create_tables(self._database.topic)
         await self._tables_ui.refresh()
+        self.save_progress()
+        self.prompt = False
 
 
     @ui.refreshable

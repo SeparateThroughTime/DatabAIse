@@ -17,19 +17,19 @@ class ChooseAttributesPage(pages.Page):
     _table_uis: list["ChooseAttributesPage.TableUI"]
 
     def _nav_list_setter(self, val):
-        self._nav_list = pages.generate_dynamic_db_generation_nav_list(pages.Pages.CHOOSE_ATTRIBUTES)
-
+        self._nav_list = pages.generate_dynamic_db_generation_nav_list(
+            pages.Pages.CHOOSE_ATTRIBUTES)
 
     @override
     def save_progress(self):
         app.storage.user["database_build"][pages.Pages.CHOOSE_ATTRIBUTES] = self._post_database_build.model_dump()
 
-
     @override
     def get_page(self, control_group: bool = False) -> None:
         """Function to build the page"""
 
-        self._pre_database_build = DatabaseStructure0.model_validate(app.storage.user["database_build"][pages.Pages.CHOOSE_TABLES])
+        self._pre_database_build = DatabaseStructure0.model_validate(
+            app.storage.user["database_build"][pages.Pages.CHOOSE_TABLES])
         self._table_uis = []
         topic = self._pre_database_build.topic
         tables = self._pre_database_build.tables
@@ -40,27 +40,34 @@ class ChooseAttributesPage(pages.Page):
             topic = self._post_database_build.topic
             tables = self._post_database_build.tables
 
-        with pages.MainCard(), ui.column():
-            ui.markdown(f"Attribute der Tabellen für die Datenbank {topic}")
-            ui.restructured_text("Überprüfe, ob die Attribute für die Tabellen sinnvoll sind. "
+        with pages.MainCard():
+            with ui.column().classes("items-start", remove="items-center"), ui.row().classes("justify-between"):
+                ui.button("Attribute neu generieren", on_click=lambda: pages.wait_for_ai_response_dialog(
+                    self._start_prompt))
+            with ui.column():
+                ui.markdown(f"Attribute der Tabellen für die Datenbank {topic}")
+                ui.restructured_text("Überprüfe, ob die Attribute für die Tabellen sinnvoll sind. "
                                     "Du kannst sie auch noch anpassen vor dem nächsten Schritt.")
 
-            with ui.grid(columns=3):
-                for table, table_number in zip(tables, range(len(tables))):
-                    self._table_uis.append(ChooseAttributesPage.TableUI(self, table_number, table))
+                with ui.grid(columns=3):
+                    for table, table_number in zip(tables, range(len(tables))):
+                        self._table_uis.append(
+                            ChooseAttributesPage.TableUI(self, table_number, table))
 
-            ui.button("Senden", on_click=lambda: self._next_page())
+                ui.button("Senden", on_click=lambda: self._next_page())
         ui.keyboard(on_key=self._handle_key, ignore=[])
         if self.prompt:
-            ui.timer(0.1, lambda: pages.wait_for_ai_response_dialog(self._start_prompt), once=True)
-
+            ui.timer(0.1, lambda: pages.wait_for_ai_response_dialog(
+                self._start_prompt), once=True)
 
     async def _start_prompt(self) -> None:
         self._post_database_build = await databaise.db_create_attributes(self._pre_database_build)
         for table_ui, table in zip(self._table_uis, self._post_database_build.tables):
             table_ui.table_attributes = table.attributes
             table_ui.refresh()
-
+        self.save_progress()
+        self.prompt = False
+        
 
     class TableUI:
         _choose_attribute_page: "ChooseAttributesPage"
@@ -86,13 +93,12 @@ class ChooseAttributesPage(pages.Page):
                 self.table_name = table.name
                 self.table_attributes = table.attributes
             else:
-                raise TypeError(f"table needs to be str or _Table1 but is {type(table)}.")
+                raise TypeError(
+                    f"table needs to be str or _Table1 but is {type(table)}.")
             self._table_ui()
-
 
         def refresh(self) -> None:
             self._table_ui.refresh()
-
 
         @ui.refreshable
         def _table_ui(self) -> None:
@@ -100,35 +106,35 @@ class ChooseAttributesPage(pages.Page):
                 ui.label(self.table_name)
                 for attribute_counter, attribute in enumerate(self.table_attributes):
                     with ui.row():
-                        attribute_input: Input = ui.input(f"Attribut {attribute_counter + 1}")
+                        attribute_input: Input = ui.input(
+                            f"Attribut {attribute_counter + 1}")
                         attribute_input.value = attribute
                         attribute_input.on("change", lambda e, i=attribute_counter:
-                            self._choose_attribute_page._on_input_value_change(self.table_number, i, e.args))
-                        remove_button = ui.button(icon="delete").props("color=negative")
+                                           self._choose_attribute_page._on_input_value_change(self.table_number, i, e.args))
+                        remove_button = ui.button(
+                            icon="delete").props("color=negative")
                         remove_button.on("click", lambda i=attribute_counter:
-                            self._choose_attribute_page._on_remove_button_click(self.table_number, i))
-                add_button = ui.button(icon="add").props("color=positive").classes("w-full")
-                add_button.on("click", lambda: self._choose_attribute_page._on_add_button_click(self.table_number))
-
+                                         self._choose_attribute_page._on_remove_button_click(self.table_number, i))
+                add_button = ui.button(icon="add").props(
+                    "color=positive").classes("w-full")
+                add_button.on("click", lambda: self._choose_attribute_page._on_add_button_click(
+                    self.table_number))
 
     def _on_add_button_click(self, table_number: int) -> None:
         self._post_database_build.tables[table_number].attributes.append("")
         self._table_uis[table_number].refresh()
 
-
     def _on_remove_button_click(self, table_number: int, attribute_number: int) -> None:
-        self._post_database_build.tables[table_number].attributes.pop(attribute_number)
+        self._post_database_build.tables[table_number].attributes.pop(
+            attribute_number)
         self._table_uis[table_number].refresh()
-
 
     def _handle_key(self, e: events.KeyEventArguments) -> None:
         if e.action.keydown and e.key.enter:
             self._next_page()
 
-
     def _on_input_value_change(self, table_number: int, attribute_number: int, value: str) -> None:
         self._post_database_build.tables[table_number].attributes[attribute_number] = value
-
 
     def _next_page(self) -> None:
         """Saves attributes and redirects to :class:`db_generation.gen_04_create_database_page`"""
@@ -143,12 +149,15 @@ class ChooseAttributesPage(pages.Page):
             return
 
         if any(any(re.sub("[_]", "", databaise.namingConventions(attribute)) == ""
-                 for attribute in table.attributes) for table in self._post_database_build.tables):
+                   for attribute in table.attributes) for table in self._post_database_build.tables):
             with ui.dialog() as dialog, ui.card(), ui.column():
                 ui.label("Ein oder mehrere Attribute haben keinen gültigen Namen. Bitte überprüfe die Attributsnamen "
-                          "und versuche es erneut.")
+                         "und versuche es erneut.")
                 ui.button("Ok", on_click=dialog.close)
             dialog.open()
             return
 
         self.navigate_to(pages.Pages.CREATE_DATABASE, prompt=True)
+
+    def _on_regenerate_button_click(self):
+        self._start_prompt()

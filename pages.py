@@ -57,6 +57,10 @@ class Page(ABC):
     def prompt(self) -> bool:
         return app.storage.user.get("prompt", False)
 
+    @prompt.setter
+    def prompt(self, val: bool):
+        app.storage.user["prompt"] = val
+
 
     def __init__(self, control_group: bool = False, client: Client | None = None):
         self.nav_list = None

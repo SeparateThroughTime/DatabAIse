@@ -49,18 +49,22 @@ class CreateDatabasePage(pages.Page):
             self._post_database_build = DatabaseStructure3.model_validate(
                 app.storage.user["database_build"][pages.Pages.CREATE_DATABASE])
 
-        with pages.MainCard(), ui.column():
-            ui.markdown("Erstellen der Datenbank")
-            ui.restructured_text("""Du hast es fast geschafft!
-                Die KI hat nun alle Informationen zum Erstellen der Datenbank. Es werden jetzt Relationen zwischen 
-                den Tabellen erzeugt und Daten in die Datenbank eingepflegt.
-                Es werden möglicherweise noch weitere Tabellen hinzugefügt, damit die Datenbank für alle Aufgaben 
-                geeignet ist.
-                Dieser Schritt kann unter Umständen 1-2 Minuten brauchen.
-                Im Anschluss kannst du die Datenbank als .sql-Datei herunterladen und zur Kurswahl weitergehen.""")
-            with ui.row():
-                self._download_button()
-                ui.button("Zur Kurswahl", on_click=lambda: self.navigate_to(pages.Pages.CHOOSE_COURSE))
+        with pages.MainCard():
+            with ui.column().classes("items-start", remove="items-center"), ui.row().classes("justify-between"):
+                ui.button("Relationen und Datensätze neu generieren", 
+                          on_click=lambda: pages.wait_for_ai_response_dialog(self._start_prompt))
+            with ui.column():
+                ui.markdown("Erstellen der Datenbank")
+                ui.restructured_text("""Du hast es fast geschafft!
+                    Die KI hat nun alle Informationen zum Erstellen der Datenbank. Es werden jetzt Relationen zwischen 
+                    den Tabellen erzeugt und Daten in die Datenbank eingepflegt.
+                    Es werden möglicherweise noch weitere Tabellen hinzugefügt, damit die Datenbank für alle Aufgaben 
+                    geeignet ist.
+                    Dieser Schritt kann unter Umständen 1-2 Minuten brauchen.
+                    Im Anschluss kannst du die Datenbank als .sql-Datei herunterladen und zur Kurswahl weitergehen.""")
+                with ui.row():
+                    self._download_button()
+                    ui.button("Zur Kurswahl", on_click=lambda: self.navigate_to(pages.Pages.CHOOSE_COURSE))
         if self.prompt:
             ui.timer(0.1, lambda: pages.wait_for_ai_response_dialog(self._start_prompt), once=True)
         logger.info("Page built.")
@@ -88,6 +92,7 @@ class CreateDatabasePage(pages.Page):
 
         self._format_database()
         self.save_progress()
+        self.prompt = False
 
         await self._download_button.refresh()
 
@@ -95,7 +100,8 @@ class CreateDatabasePage(pages.Page):
             con = sqlite3.connect("databases.db")
             cur = con.cursor()
             cur.execute(f"""INSERT INTO databases (topic, sql_file)
-                           VALUES ('{self._post_database_build.topic}', '{self._post_database_build.model_dump_json()}');""")
+                           VALUES ('{self._post_database_build.topic}', 
+                           '{self._post_database_build.model_dump_json()}');""")
             con.commit()
             con.close()
         else:
@@ -127,4 +133,5 @@ class CreateDatabasePage(pages.Page):
                     entry.data_points[i] = databaise.replaceUmlauts(databaise.removeApostrophes(entry.data_points[i]))
 
 
-
+    def _on_regenerate_button_click(self):
+        self._start_prompt()
