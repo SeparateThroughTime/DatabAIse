@@ -305,7 +305,11 @@ _db_fill_agent = Agent(
                  one-to-many relation and a many-to-many relation each.
                  The database should contain {UNREFERENCED_MIN} to {UNREFERRED_MAX} unreferenced records 
                  in a one-to-many relation and a many-to-many relation each.
-                 All data must be german or be loanwords for german language.""",
+                 All data must be german or be loanwords for german language.
+                 Where the data includes people, represent a varied mix of genders and minority backgrounds rather
+                 than defaulting to majority groups. Use existing fields and contextually appropriate names or details;
+                 do not add columns. Avoid stereotypes or linking identities to negative traits, and do not infer
+                 sensitive personal traits from names.""",
     model="gpt-6-luna",
     model_settings=ModelSettings(
         reasoning=Reasoning(
