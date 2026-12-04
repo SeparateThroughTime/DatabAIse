@@ -21,11 +21,11 @@
       "text": false
     },
     {
-      "sql_query": "SELECT [Tabelle1].[Spalte1], [Tabelle2].[Spalte2] FROM [Tabelle2] LEFT JOIN [Tabelle1] ON [Tabelle1].[FremdschluesselZuTabelle2] = [Tabelle2].[Primaerschluessel];",
+      "sql_query": "SELECT [Tabelle2].[Spalte1], [Tabelle2].[Spalte2] FROM [Tabelle2] LEFT JOIN [Tabelle1] ON [Tabelle1].[FremdschluesselZuTabelle2] = [Tabelle2].[Primaerschluessel] WHERE [Tabelle1].[Primaerschluessel] IS NULL;",
       "text": true
     },
     {
-      "sql_query": "SELECT [Tabelle1].[Spalte1], [Tabelle2].[Spalte2] FROM [Tabelle1] LEFT JOIN [Tabelle2] ON [Tabelle1].[FremdschluesselZuTabelle2] = [Tabelle2].[Primaerschluessel] WHERE [Tabelle2].[Primaerschluessel] IS NOT NULL;",
+      "sql_query": "SELECT [Tabelle1].[Spalte1], [Tabelle1].[Spalte2] FROM [Tabelle1] WHERE [Tabelle1].[FremdschluesselZuTabelle2] IS NOT NULL AND NOT EXISTS (SELECT 1 FROM [Tabelle2] WHERE [Tabelle2].[Primaerschluessel] = [Tabelle1].[FremdschluesselZuTabelle2]);",
       "text": true
     },
     {
@@ -49,7 +49,7 @@
       "text": true
     },
     {
-      "sql_query": "SELECT [Tabelle1].[Spalte1], [Tabelle2].[Spalte2] FROM [Tabelle1] CROSS JOIN [Tabelle2] WHERE [Tabelle1].[FremdschluesselZuTabelle2] IS NOT NULL;",
+      "sql_query": "SELECT [Tabelle2].[Spalte1], [Tabelle2].[Spalte2] FROM [Tabelle2] WHERE NOT EXISTS (SELECT 1 FROM [Tabelle1] WHERE [Tabelle1].[FremdschluesselZuTabelle2] = [Tabelle2].[Primaerschluessel]);",
       "text": true
     },
     {
