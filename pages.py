@@ -135,6 +135,7 @@ class Page(ABC):
         ui.row.default_classes('items-center justify-center')
         ui.grid.default_classes('items-center w-full')
         ui.textarea.default_style('width: 90%; background-color: inherit; border-radius: 8px;')
+        ui.textarea.default_props("filled")
 
 
     @staticmethod
