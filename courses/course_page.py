@@ -5,6 +5,7 @@
     Occasionally the Page gets in an endless reload loop. The cause could be a reload on connection loss
     when the AI takes too long. Further investigation necessary.
 """
+import json
 import logging
 import sqlite3
 import warnings
@@ -15,12 +16,14 @@ from typing import override
 import pandas
 from nicegui import app, events, ui
 from nicegui.elements.button import Button
-from nicegui.elements.input import Input
+from nicegui.elements.grid import Grid
 from nicegui.elements.label import Label
 from nicegui.elements.markdown import Markdown
 from nicegui.elements.pagination import Pagination
 from nicegui.elements.restructured_text import ReStructuredText
+from nicegui.elements.switch import Switch
 from nicegui.elements.table import Table
+from nicegui.elements.textarea import Textarea
 from pandas.core.frame import DataFrame
 
 import databaise
@@ -58,7 +61,9 @@ class CoursePage(pages.Page):
     _topic_markdown: Markdown
     _story_textfield: ReStructuredText
     _exercise_textfield: ReStructuredText
-    _sql_input: Input
+    _sql_input: Textarea
+    _symbol_controls: Grid
+    _symbol_buttons_switch: Switch
     _run_button: Button
     _result_table: Table
     _error_feedback_label: Label
@@ -116,7 +121,14 @@ class CoursePage(pages.Page):
 
 
                 with pages.SubCard(), ui.column():
-                    ui.markdown("Aufgabe").classes("text-h5")
+                    with ui.row().classes("w-full justify-between items-center"):
+                        ui.markdown("Aufgabe").classes("text-h5")
+                        saved_symbol_buttons = app.storage.user.get("sql_symbol_buttons_enabled")
+                        self._symbol_buttons_switch = ui.switch(
+                            "Sonderzeichen",
+                            value=bool(saved_symbol_buttons),
+                            on_change=self._on_symbol_buttons_change,
+                        )
                     with ui.row():
                         self._previous_button = ui.button("Vorherige Aufgabe",
                                                 on_click=lambda: self._load_exercise(self._exercise_pointer - 1))
@@ -126,7 +138,16 @@ class CoursePage(pages.Page):
                                                         direction_links=False)
                     self._pagination.on("click", self._on_pagination_change)
                     self._exercise_textfield = ui.restructured_text("")
-                    self._sql_input = ui.textarea(on_change=self._on_sql_input_change)
+                    with ui.row().classes("w-full no-wrap gap-2"):
+                        self._sql_input = ui.textarea(on_change=self._on_sql_input_change).classes("grow min-w-0")
+                        self._symbol_controls = ui.grid(columns=2).classes(
+                            "lt-lg w-fit shrink-0 gap-1", remove="w-full")
+                        with self._symbol_controls:
+                            for symbol in ["_", ".", "'", ">", "<", "=", "+", "-"]:
+                                ui.button(symbol, on_click=lambda symbol=symbol: self._insert_sql_symbol(symbol)) \
+                                    .props(f'dense aria-label="{symbol}"') \
+                                    .classes("w-9 min-w-0 p-0")
+                    ui.timer(0.1, self._initialize_symbol_buttons, once=True)
                     self._run_button = ui.button("Antwort überprüfen", on_click=self._run_sql)
                     self._success_feedback_label = pages.SuccessLabel("").set_visibility(False)
                     self._error_feedback_label = pages.ErrorLabel("").set_visibility(False)
@@ -401,6 +422,50 @@ class CoursePage(pages.Page):
     def _handle_key(self, e: events.KeyEventArguments) -> None:
         if e.action.keydown and e.key.enter:
             self._run_sql()
+
+
+    async def _initialize_symbol_buttons(self) -> None:
+        saved_state = app.storage.user.get("sql_symbol_buttons_enabled")
+        if isinstance(saved_state, bool):
+            enabled = saved_state
+        else:
+            controls_id = json.dumps(str(self._symbol_controls.id))
+            initial_visibility = await ui.run_javascript(f"""(() => {{
+                const controls = getHtmlElement({controls_id});
+                if (!controls) return null;
+                return getComputedStyle(controls).display !== 'none';
+            }})()""")
+            if not isinstance(initial_visibility, bool):
+                raise RuntimeError("Could not determine SQL symbol button visibility")
+            enabled = initial_visibility
+            app.storage.user["sql_symbol_buttons_enabled"] = enabled
+
+        self._symbol_controls.classes(remove="lt-lg")
+        self._symbol_controls.set_visibility(enabled)
+        self._symbol_buttons_switch.value = enabled
+
+
+    def _on_symbol_buttons_change(self, event: events.ValueChangeEventArguments) -> None:
+        enabled = bool(event.value)
+        app.storage.user["sql_symbol_buttons_enabled"] = enabled
+        self._symbol_controls.set_visibility(enabled)
+
+
+    async def _insert_sql_symbol(self, symbol: str) -> None:
+        textarea_id = json.dumps(str(self._sql_input.id))
+        inserted = await ui.run_javascript(f"""(() => {{
+            const field = getHtmlElement({textarea_id});
+            const textarea = field?.querySelector('textarea');
+            if (!textarea) return false;
+            const start = textarea.selectionStart;
+            const end = textarea.selectionEnd;
+            textarea.setRangeText({json.dumps(symbol)}, start, end, 'end');
+            textarea.dispatchEvent(new Event('input', {{bubbles: true}}));
+            textarea.focus();
+            return true;
+        }})()""")
+        if inserted is not True:
+            raise RuntimeError("Could not insert SQL symbol into the answer field")
 
 
     def _on_sql_input_change(self) -> None:

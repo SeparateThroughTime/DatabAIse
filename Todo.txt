@@ -8,7 +8,6 @@
 - Zu viele Tabellen -> max. 10
 	-> dynamisch für Kurse?
 - Daten in Selection -> Musterlösung überprüfen
-- Buttons für Sonderzeichen
 
 - Voname/Nachname Dictionary zum Verhindern von DSGVO stuff
 - AI help button?

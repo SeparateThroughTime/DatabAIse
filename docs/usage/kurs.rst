@@ -35,7 +35,11 @@ ausführbar ist, wird den Schülerinnen das resultierende Ergebnis angezeigt
 Aufgabe. Sobald die letzte Aufgabe angezeigt wird, werden die Schülerinnen mit
 „Kurs abschließen“ (**h**) zur :doc:`/usage/kurswahl` zurückgeleitet. Unter den
 Aufgaben sind die Tabellen der Datenbank dargestellt (**i**) und können
-aufgeklappt werden, um die Attribute zu sehen.
+aufgeklappt werden, um die Attribute zu sehen. Auf Smartphones und Tablets
+stehen neben dem Eingabefeld Buttons zum Einfügen häufig verwendeter
+Sonderzeichen an der Cursorposition zur Verfügung. Mit dem Schalter „Sonderzeichen“
+lassen sich die Buttons ein- und ausblenden; die Auswahl bleibt während der
+Sitzung erhalten.
 
 .. attention::
 
