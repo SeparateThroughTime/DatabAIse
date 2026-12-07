@@ -10,9 +10,12 @@ Probably a conversion is necessary after using them.
 import logging
 import os
 import re
+import sqlite3
+from datetime import UTC, datetime
+from pathlib import Path
 from typing import overload
 
-from agents import Agent, ModelSettings, Runner
+from agents import Agent, ModelSettings, Runner, RunResult, Usage
 from openai.types import Reasoning
 
 import logger_module
@@ -33,6 +36,45 @@ from base_models import (
 MAX_TABLES: int = 10
 
 MAX_ATTRIBUTES: int = 5
+
+
+async def _run_agent(agent: Agent[object], prompt: str) -> RunResult:
+    """Run an agent and persist its aggregate token usage."""
+
+    result = await Runner.run(agent, prompt)
+    _record_token_usage(agent.name, result.context_wrapper.usage)
+    return result
+
+def _record_token_usage(agent_name: str, usage: Usage, db_path: str | Path = "token_tracker.db",) -> None:
+    """Persist aggregate token usage for one completed agent run."""
+
+    connection = sqlite3.connect(db_path)
+    try:
+        with connection:
+            connection.execute(
+                """
+                CREATE TABLE IF NOT EXISTS ai_calls (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    agent_name TEXT NOT NULL,
+                    input_tokens INTEGER NOT NULL,
+                    output_tokens INTEGER NOT NULL,
+                    total_tokens INTEGER NOT NULL,
+                    timestamp TEXT NOT NULL
+                )
+                """
+            )
+            connection.execute(
+                """
+                INSERT INTO ai_calls (
+                    agent_name, input_tokens, output_tokens, total_tokens, timestamp
+                ) VALUES (?, ?, ?, ?, ?)
+                """,
+                (agent_name, usage.input_tokens, usage.output_tokens, 
+                 usage.total_tokens, datetime.now(UTC).isoformat(),
+                ),
+            )
+    finally:
+        connection.close()
 
 _course_create_sample_solutions_agent = Agent(
     name="sample solution generator",
@@ -71,7 +113,7 @@ async def course_create_sample_solutions(database: DatabaseStructure3, course_te
     :return: Sample solutions for the course.
     """
 
-    result = await Runner.run(_course_create_sample_solutions_agent,
+    result = await _run_agent(_course_create_sample_solutions_agent,
                               f"Generate sample solutions for database: {database.model_dump_json()} with the "
                               f"abstract SQL queries: {course_template.model_dump_json()}.")
     logger.debug(f"_course_create_sample_solutions_agent produced:\n{result.final_output.model_dump_json(indent=2)}")
@@ -129,9 +171,9 @@ async def course_create_exercise(sample_solutions: CourseTemplate, database: Dat
     """
 
 
-    story = await Runner.run(_course_create_story_agent, database.model_dump_json())
+    story = await _run_agent(_course_create_story_agent, database.model_dump_json())
     logger.debug(f"_course_create_story_agent produced:\n{story.final_output}")
-    result = await Runner.run(_course_create_exercise_agent,f"story: '{story.final_output}'; SQL queries: "
+    result = await _run_agent(_course_create_exercise_agent,f"story: '{story.final_output}'; SQL queries: "
                                                             f"'{sample_solutions.model_dump_json()}';")
     logger.debug(f"_course_create_exercise_agent produced:\n{result.final_output.model_dump_json(indent=2)}")
     return result.final_output
@@ -171,7 +213,7 @@ async def db_create_tables(topic: str, max_tables: int = MAX_TABLES) -> Database
     :return: Generated Tables
     """
 
-    result = await Runner.run(_db_create_tables_agent,
+    result = await _run_agent(_db_create_tables_agent,
                               f"Generate up to {max_tables} tables for a database with the topic '{topic}'.")
     logger.debug(f"_db_create_tables_agent produced:\n{result.final_output.model_dump_json(indent=2)}")
     return result.final_output
@@ -215,7 +257,7 @@ async def db_create_attributes(database: DatabaseStructure0, max_attributes: int
     """
 
     input_string = f"Generate up to {max_attributes} attributes per table for: {database.model_dump_json()}"
-    result = await Runner.run(_db_create_attributes_agent, input_string)
+    result = await _run_agent(_db_create_attributes_agent, input_string)
     logger.debug(f"_db_create_attributes_agent produced:\n{result.final_output.model_dump_json(indent=2)}")
     return result.final_output
 
@@ -287,11 +329,11 @@ async def db_finalize_structure(database: DatabaseStructure1) -> DatabaseStructu
     :return: Database in json format
     """
 
-    result = await Runner.run(_db_create_attribute_types_agent,database.model_dump_json())
+    result = await _run_agent(_db_create_attribute_types_agent,database.model_dump_json())
     logger.debug(f"_db_create_attribute_types_agent produced:\n{result.final_output.model_dump_json(indent=2)}")
-    result = await Runner.run(_db_create_primary_keys_agent, result.final_output.model_dump_json())
+    result = await _run_agent(_db_create_primary_keys_agent, result.final_output.model_dump_json())
     logger.debug(f"_db_create_primary_keys_agent produced:\n{result.final_output.model_dump_json(indent=2)}")
-    result = await Runner.run(_db_create_relations_agent, result.final_output.model_dump_json())
+    result = await _run_agent(_db_create_relations_agent, result.final_output.model_dump_json())
     logger.debug(f"_db_create_relations_agent produced:\n{result.final_output.model_dump_json(indent=2)}")
     return result.final_output
 
@@ -330,7 +372,7 @@ async def db_fill(db_structure: DatabaseStructure2) -> DatabaseStructure3:
         Database in json format defined by the :data:`example_json`.
     """
 
-    result = await Runner.run(_db_fill_agent,db_structure.model_dump_json())
+    result = await _run_agent(_db_fill_agent,db_structure.model_dump_json())
     return result.final_output
 
 

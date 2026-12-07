@@ -100,7 +100,7 @@ class ChooseAttributesPage(pages.Page):
         def refresh(self) -> None:
             self._table_ui.refresh()
 
-        @ui.refreshable
+        @ui.refreshable_method
         def _table_ui(self) -> None:
             with pages.MiniCard(), ui.column():
                 ui.label(self.table_name)

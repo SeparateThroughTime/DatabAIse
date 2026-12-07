@@ -11,3 +11,4 @@ databases.db
 /out
 /.vscode
 /data_conversion/__pycache__
+token_tracker.db

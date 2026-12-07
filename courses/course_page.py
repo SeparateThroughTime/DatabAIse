@@ -436,7 +436,7 @@ class CoursePage(pages.Page):
                 return getComputedStyle(controls).display !== 'none';
             }})()""")
             if not isinstance(initial_visibility, bool):
-                raise RuntimeError("Could not determine SQL symbol button visibility")
+                raise RuntimeError("Could not determine SQL symbol button visibility")  # noqa: TRY004
             enabled = initial_visibility
             app.storage.user["sql_symbol_buttons_enabled"] = enabled
 

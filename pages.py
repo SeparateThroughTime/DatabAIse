@@ -29,6 +29,7 @@ class Pages(StrEnum):
     CHOOSE_ATTRIBUTES = "choose_attributes"
     CREATE_DATABASE = "create_database"
     UPLOAD_DATABASE = "upload_database"
+    TOKEN_TRACKER = "token_tracker"
 
 import logger_module
 
@@ -305,7 +306,8 @@ _PAGE_LINKS_EXPERIMENTAL_GROUP = {
     Pages.CHOOSE_TABLES: "/a/Tabellenwahl",
     Pages.CHOOSE_ATTRIBUTES: "/a/Attributswahl",
     Pages.CREATE_DATABASE: "/a/Datenbank",
-    Pages.UPLOAD_DATABASE: "/a/Upload"
+    Pages.UPLOAD_DATABASE: "/a/Upload",
+    Pages.TOKEN_TRACKER: "/a/KI-Nutzung",
 }
 
 _PAGE_LINKS_CONTROL_GROUP = {
@@ -325,7 +327,8 @@ _PAGE_TITLE = {
     Pages.CHOOSE_TABLES: "Tabellenwahl",
     Pages.CHOOSE_ATTRIBUTES: "Attributswahl",
     Pages.CREATE_DATABASE: "Finalisierung",
-    Pages.UPLOAD_DATABASE: "Upload"
+    Pages.UPLOAD_DATABASE: "Upload",
+    Pages.TOKEN_TRACKER: "KI-Nutzung",
 }
 
 
@@ -436,6 +439,13 @@ def _b_course(client: Client) -> None:
 @ui.page(_PAGE_LINKS_CONTROL_GROUP[Pages.LICENSES])
 def _b_licenses(client: Client) -> None:
     licenses.LicensesPage(client=client, control_group=True)
+
+
+@ui.page(_PAGE_LINKS_EXPERIMENTAL_GROUP[Pages.TOKEN_TRACKER])
+def _a_token_tracker(client: Client) -> None:
+    from token_usage_page import TokenUsagePage
+
+    TokenUsagePage(client=client)
 
 
 @ui.page(_PAGE_LINKS_EXPERIMENTAL_GROUP[Pages.CHOOSE_ATTRIBUTES])
