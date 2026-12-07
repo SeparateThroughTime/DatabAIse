@@ -42,10 +42,16 @@ async def _run_agent(agent: Agent[object], prompt: str) -> RunResult:
     """Run an agent and persist its aggregate token usage."""
 
     result = await Runner.run(agent, prompt)
-    _record_token_usage(agent.name, result.context_wrapper.usage)
+    _record_token_usage(agent.name, str(agent.model), result.context_wrapper.usage)
     return result
 
-def _record_token_usage(agent_name: str, usage: Usage, db_path: str | Path = "token_tracker.db",) -> None:
+
+def _record_token_usage(
+    agent_name: str,
+    model_name: str,
+    usage: Usage,
+    db_path: str | Path = "token_tracker.db",
+) -> None:
     """Persist aggregate token usage for one completed agent run."""
 
     connection = sqlite3.connect(db_path)
@@ -56,6 +62,7 @@ def _record_token_usage(agent_name: str, usage: Usage, db_path: str | Path = "to
                 CREATE TABLE IF NOT EXISTS ai_calls (
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
                     agent_name TEXT NOT NULL,
+                    model TEXT NOT NULL,
                     input_tokens INTEGER NOT NULL,
                     output_tokens INTEGER NOT NULL,
                     total_tokens INTEGER NOT NULL,
@@ -63,14 +70,26 @@ def _record_token_usage(agent_name: str, usage: Usage, db_path: str | Path = "to
                 )
                 """
             )
+            columns = {
+                row[1] for row in connection.execute("PRAGMA table_info(ai_calls)")
+            }
+            if "model" not in columns:
+                connection.execute(
+                    "ALTER TABLE ai_calls ADD COLUMN model TEXT NOT NULL DEFAULT ''"
+                )
             connection.execute(
                 """
                 INSERT INTO ai_calls (
-                    agent_name, input_tokens, output_tokens, total_tokens, timestamp
-                ) VALUES (?, ?, ?, ?, ?)
+                    agent_name, model, input_tokens, output_tokens, total_tokens, timestamp
+                ) VALUES (?, ?, ?, ?, ?, ?)
                 """,
-                (agent_name, usage.input_tokens, usage.output_tokens, 
-                 usage.total_tokens, datetime.now(UTC).isoformat(),
+                (
+                    agent_name,
+                    model_name,
+                    usage.input_tokens,
+                    usage.output_tokens,
+                    usage.total_tokens,
+                    datetime.now(UTC).isoformat(),
                 ),
             )
     finally:

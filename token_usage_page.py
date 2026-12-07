@@ -4,6 +4,7 @@ import sqlite3
 from collections.abc import Mapping
 from contextlib import closing
 from datetime import date, timedelta
+from decimal import Decimal
 from pathlib import Path
 from typing import Any, override
 
@@ -12,10 +13,27 @@ from nicegui import ui
 import pages
 
 TOKEN_TRACKER_DB = Path("token_tracker.db")
+UNKNOWN_MODEL = "Unbekannt (ältere Aufzeichnung)"
+MODEL_PRICING_USD_PER_MILLION = {
+    "gpt-6-luna": (Decimal("0.10"), Decimal("0.50")),
+}
+USD_PER_EUR = Decimal("1.0865")
+EXCHANGE_RATE_DATE = "07.12.2026"
+PRICING_SOURCE_URL = "https://developers.openai.com/api/docs/pricing"
+EXCHANGE_RATE_SOURCE_URL = "https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml"
+
+_USAGE_TABLE_COLUMNS = [
+    {"name": "agent_name", "label": "Agent", "field": "agent_name", "align": "left"},
+    {"name": "model", "label": "Modell", "field": "model", "align": "left"},
+    {"name": "input_tokens", "label": "Eingabe-Token", "field": "input_tokens", "align": "right"},
+    {"name": "output_tokens", "label": "Ausgabe-Token", "field": "output_tokens", "align": "right"},
+    {"name": "total_tokens", "label": "Gesamt-Token", "field": "total_tokens", "align": "right"},
+    {"name": "cost", "label": "Kosten (EUR)", "field": "cost", "align": "right"},
+]
 
 
 class TokenUsagePage(pages.Page, Mapping[str, Any]):
-    """Display token usage totals and cumulative usage per agent."""
+    """Display token usage totals, models, estimated costs, and cumulative usage per agent."""
 
     _start_date: str
     _end_date: str
@@ -23,6 +41,10 @@ class TokenUsagePage(pages.Page, Mapping[str, Any]):
     _agent_names: list[str]
     _agent_charts: list["_AgentChart"]
     _agent_empty_labels: list["_AgentEmptyLabel"]
+    _overview_table: Any
+    _agent_tables: list[Any]
+    _overview_cost_label: Any
+    _agent_cost_labels: list[Any]
 
     def _nav_list_setter(self, val: None) -> None:
         self._nav_list = [pages.Pages.HOME, pages.Pages.TOKEN_TRACKER]
@@ -61,6 +83,8 @@ class TokenUsagePage(pages.Page, Mapping[str, Any]):
         self._agent_names = self._load_agent_names()
         self._agent_charts = []
         self._agent_empty_labels = []
+        self._agent_tables = []
+        self._agent_cost_labels = []
         today = date.today()
 
         with pages.MainCard(), ui.column().classes("w-full"):
@@ -75,8 +99,18 @@ class TokenUsagePage(pages.Page, Mapping[str, Any]):
                     value=today.isoformat(),
                 ).props('type="date"').bind_value(self, "_end_date")
                 ui.button("Anwenden", on_click=self._apply_window)
+            ui.label(
+                "Kosten sind Schätzungen nach dem OpenAI-Standardpreis pro 1 Mio. Token "
+                    "für kurze Kontexte, umgerechnet in EUR zum EZB-Referenzkurs vom "
+                    f"{EXCHANGE_RATE_DATE} (1 EUR = {USD_PER_EUR} USD); "
+                    "Cache- und Sondertarife werden nicht berücksichtigt."
+            )
+            ui.link("Aktuelle OpenAI-Preise", PRICING_SOURCE_URL, new_tab=True)
+            ui.link("EZB-Referenzkurs", EXCHANGE_RATE_SOURCE_URL, new_tab=True)
 
-            with ui.tabs().classes("w-full") as tabs:
+            with ui.tabs().props('align=center content-class="flex-wrap h-auto"').classes(
+                "w-full h-auto"
+            ) as tabs:
                 ui.tab("overview", label="Übersicht")
                 agent_tab_keys = {
                     f"agent_{index}": name
@@ -88,12 +122,20 @@ class TokenUsagePage(pages.Page, Mapping[str, Any]):
             with ui.tab_panels(tabs, value="overview").classes("w-full"):
                 with ui.tab_panel("overview"):
                     ui.label("Keine Aufrufe im gewählten Zeitraum.").bind_visibility(self, "overview_empty_visible")
+                    self._overview_cost_label = ui.label("Gesamtkosten aller Agenten: 0,00000000 €").classes(
+                        "text-h6"
+                    )
                     self._overview_chart()
+                    self._overview_table = ui.table(columns=_USAGE_TABLE_COLUMNS, rows=[]).classes("w-full")
 
                 for tab_key, agent_name in agent_tab_keys.items():
                     with ui.tab_panel(tab_key):
                         self._agent_empty_labels.append(self._AgentEmptyLabel(self))
                         self._agent_charts.append(self._AgentChart(agent_name))
+                        self._agent_cost_labels.append(
+                            ui.label("Gesamtkosten aller Aufrufe: 0,00000000 €").classes("text-h6")
+                        )
+                        self._agent_tables.append(ui.table(columns=_USAGE_TABLE_COLUMNS, rows=[]).classes("w-full"))
 
         self._apply_window()
 
@@ -223,11 +265,121 @@ class TokenUsagePage(pages.Page, Mapping[str, Any]):
         self._overview_options = overview_totals
         self._overview_chart.refresh()
         self._overview_empty_visible = not any(overview_totals.values())
+        overview_usage = self._load_usage_by_model(start_date, end_date)
+        self._overview_cost_label.text = self._format_total_cost(
+            overview_usage, "Gesamtkosten aller Agenten"
+        )
+        self._overview_table.rows = self._format_usage_rows(
+            overview_usage
+        )
+        self._overview_table.update()
 
-        for agent_chart, agent_empty_label in zip(self._agent_charts, self._agent_empty_labels):
+        for agent_chart, agent_empty_label, agent_table, agent_cost_label in zip(
+            self._agent_charts, self._agent_empty_labels, self._agent_tables, self._agent_cost_labels
+        ):
             daily_usage = self._load_daily_usage(agent_chart.agent_name, start_date, end_date)
             agent_chart.refresh(start_date, end_date, daily_usage)
             agent_empty_label.visible = not daily_usage
+            agent_usage = self._load_usage_by_model(
+                start_date, end_date, agent_chart.agent_name
+            )
+            agent_cost_label.text = self._format_total_cost(
+                agent_usage, "Gesamtkosten aller Aufrufe"
+            )
+            agent_table.rows = self._format_usage_rows(agent_usage)
+            agent_table.update()
+
+    @staticmethod
+    def _estimate_cost_eur(model_name: str, input_tokens: int, output_tokens: int) -> Decimal | None:
+        pricing = MODEL_PRICING_USD_PER_MILLION.get(model_name)
+        if pricing is None:
+            return None
+        input_price, output_price = pricing
+        return (
+            Decimal(input_tokens) * input_price + Decimal(output_tokens) * output_price
+        ) / (Decimal(1_000_000) * USD_PER_EUR)
+
+    @staticmethod
+    def _format_eur(amount: Decimal) -> str:
+        return f"{amount:.8f}".replace(".", ",") + " €"
+
+    @staticmethod
+    def _format_total_cost(
+        usage: list[tuple[str, str, int, int, int]],
+        label: str,
+    ) -> str:
+        total_cost = Decimal(0)
+        has_unpriced_model = False
+        for _, model_name, input_tokens, output_tokens, _ in usage:
+            cost = TokenUsagePage._estimate_cost_eur(model_name, input_tokens, output_tokens)
+            if cost is None:
+                has_unpriced_model = True
+            else:
+                total_cost += cost
+        if has_unpriced_model:
+            return (
+                f"{label} (unbekannte Modelle ausgeschlossen): "
+                f"{TokenUsagePage._format_eur(total_cost)}"
+            )
+        return f"{label}: {TokenUsagePage._format_eur(total_cost)}"
+
+    @staticmethod
+    def _format_usage_rows(
+        usage: list[tuple[str, str, int, int, int]],
+    ) -> list[dict[str, Any]]:
+        rows = []
+        for agent_name, model_name, input_tokens, output_tokens, total_tokens in usage:
+            total_cost = TokenUsagePage._estimate_cost_eur(
+                model_name, input_tokens, output_tokens
+            )
+            if total_cost is None:
+                cost = "Nicht verfügbar"
+            else:
+                cost = TokenUsagePage._format_eur(total_cost)
+            rows.append(
+                {
+                    "agent_name": agent_name,
+                    "model": model_name or UNKNOWN_MODEL,
+                    "input_tokens": input_tokens,
+                    "output_tokens": output_tokens,
+                    "total_tokens": total_tokens,
+                    "cost": cost,
+                }
+            )
+        return rows
+
+    @staticmethod
+    def _load_usage_by_model(
+        start_date: date,
+        end_date: date,
+        agent_name: str | None = None,
+    ) -> list[tuple[str, str, int, int, int]]:
+        if not TOKEN_TRACKER_DB.is_file():
+            return []
+
+        with closing(sqlite3.connect(TOKEN_TRACKER_DB)) as connection:
+            if not TokenUsagePage._has_ai_calls_table(connection):
+                return []
+            columns = {
+                row[1] for row in connection.execute("PRAGMA table_info(ai_calls)")
+            }
+            model_expression = "model" if "model" in columns else "NULL"
+            query = f"""
+                SELECT agent_name, COALESCE({model_expression}, ''),
+                       SUM(input_tokens), SUM(output_tokens), SUM(total_tokens)
+                FROM ai_calls
+                WHERE date(timestamp) BETWEEN ? AND ?
+            """
+            parameters: list[str] = [start_date.isoformat(), end_date.isoformat()]
+            if agent_name is not None:
+                query += " AND agent_name = ?"
+                parameters.append(agent_name)
+            query += f"""
+                GROUP BY agent_name, COALESCE({model_expression}, '')
+                ORDER BY agent_name, COALESCE({model_expression}, '')
+            """
+            rows = connection.execute(query, parameters).fetchall()
+        return rows
 
     @staticmethod
     def _load_overview_totals(start_date: date, end_date: date) -> dict[str, int]:

@@ -39,8 +39,8 @@ class ChooseCoursePage(pages.Page):
                     app.storage.user["course_template"] = databaise.course_template_6.model_dump_json()
                 case _:
                     raise ValueError(f"Expected course_number between 1 and 6 but got {self._course_number}.")
-        except ValueError:
-            logger.exception()
+        except ValueError as e:
+            logger.exception(e)  # noqa: TRY401
             raise
 
         app.storage.user["course_name"] = self._course_name
@@ -62,8 +62,8 @@ class ChooseCoursePage(pages.Page):
                         app.storage.user["sql_string"] = databaise.course_6_db
                     case _:
                         raise ValueError(f"Expected course_number between 1 and 6 but got {self._course_number}.")
-            except ValueError:
-                logger.exception()
+            except ValueError as e:
+                logger.exception(e)  # noqa: TRY401
                 raise
 
 
