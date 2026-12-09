@@ -1,13 +1,13 @@
 """Module for page where user can choose attributes"""
 import re
-from typing import overload, override
+from typing import cast, overload, override
 
 from nicegui import app, events, ui
 from nicegui.elements.input import Input
 
 import databaise
 import pages
-from base_models import DatabaseStructure0, DatabaseStructure1, _Table1
+from base_models import DatabaseStructure0, DatabaseStructure1, Table1
 
 
 class ChooseAttributesPage(pages.Page):
@@ -16,7 +16,7 @@ class ChooseAttributesPage(pages.Page):
     _post_database_build: DatabaseStructure1
     _table_uis: list["ChooseAttributesPage.TableUI"]
 
-    def _nav_list_setter(self, val):
+    def _nav_list_setter(self, val: None):
         self._nav_list = pages.generate_dynamic_db_generation_nav_list(
             pages.Pages.CHOOSE_ATTRIBUTES)
 
@@ -76,11 +76,11 @@ class ChooseAttributesPage(pages.Page):
         table_attributes: list[str]
 
         @overload
-        def __init__(self, choose_attribute_page: "ChooseAttributesPage", table_number: int, table: _Table1):
+        def __init__(self, choose_attribute_page: "ChooseAttributesPage", table_number: int, table: Table1) -> None:
             pass
 
         @overload
-        def __init__(self, choose_attribute_page: "ChooseAttributesPage", table_number: int, table: str):
+        def __init__(self, choose_attribute_page: "ChooseAttributesPage", table_number: int, table: str) -> None:
             pass
 
         def __init__(self, choose_attribute_page, table_number, table):
@@ -89,12 +89,12 @@ class ChooseAttributesPage(pages.Page):
             if isinstance(table, str):
                 self.table_name = table
                 self.table_attributes = []
-            elif isinstance(table, _Table1):
+            elif isinstance(table, Table1):
                 self.table_name = table.name
                 self.table_attributes = table.attributes
             else:
                 raise TypeError(
-                    f"table needs to be str or _Table1 but is {type(table)}.")
+                    f"table needs to be str or _Table1 but is {type(cast(object, table))}.")
             self._table_ui()
 
         def refresh(self) -> None:
@@ -113,7 +113,7 @@ class ChooseAttributesPage(pages.Page):
                                            self._choose_attribute_page._on_input_value_change(self.table_number, i, e.args))
                         remove_button = ui.button(
                             icon="delete").props("color=negative")
-                        remove_button.on("click", lambda i=attribute_counter:
+                        remove_button.on("click", lambda event, i=attribute_counter:
                                          self._choose_attribute_page._on_remove_button_click(self.table_number, i))
                 add_button = ui.button(icon="add").props(
                     "color=positive").classes("w-full")
@@ -159,5 +159,5 @@ class ChooseAttributesPage(pages.Page):
 
         self.navigate_to(pages.Pages.CREATE_DATABASE, prompt=True)
 
-    def _on_regenerate_button_click(self):
-        self._start_prompt()
+    async def _on_regenerate_button_click(self):
+        await self._start_prompt()

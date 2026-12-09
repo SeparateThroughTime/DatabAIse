@@ -17,7 +17,7 @@ class ChooseCoursePage(pages.Page):
     _course_name: str
 
 
-    def _nav_list_setter(self, val):
+    def _nav_list_setter(self, val: None):
         self._nav_list = [pages.Pages.HOME, pages.Pages.CHOOSE_COURSE]
 
 

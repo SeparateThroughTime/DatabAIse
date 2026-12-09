@@ -11,10 +11,10 @@ import sqlite3
 import warnings
 from enum import Enum
 from sqlite3 import Connection, DatabaseError
-from typing import override
+from typing import Any, cast, override
 
 import pandas
-from nicegui import app, events, ui
+from nicegui import Client, app, events, ui
 from nicegui.elements.button import Button
 from nicegui.elements.grid import Grid
 from nicegui.elements.label import Label
@@ -44,36 +44,38 @@ class Proofreading(Enum):
 class CoursePage(pages.Page):
     """Class to build the page"""
 
-    _database_instance: Connection
-    _sql_errors: list[tuple[str, DatabaseError]]
+    def __init__(self, control_group: bool=False, client: Client | None=None):
+        super().__init__(control_group= control_group, client=client)
+        self._database_instance: Connection
+        self._sql_errors: list[tuple[str, DatabaseError]]
 
-    _sql_string: str
-    _database_structure: DatabaseStructure3
-    _course: Course
-    _sample_solutions: CourseTemplate
-    _course_name: str
-    _user_answers: list[tuple[str, Proofreading] | None]
-    _exercise_pointer: int
-    _course_template: CourseTemplate
+        self._sql_string: str
+        self._database_structure: DatabaseStructure3
+        self._course: Course
+        self._sample_solutions: CourseTemplate
+        self._course_name: str
+        self._user_answers: list[tuple[str, Proofreading] | None]
+        self._exercise_pointer: int
+        self._course_template: CourseTemplate
 
-    _choose_course_button: Button
-    _regenerate_button: Button
-    _topic_markdown: Markdown
-    _story_textfield: ReStructuredText
-    _exercise_textfield: ReStructuredText
-    _sql_input: Textarea
-    _symbol_controls: Grid
-    _symbol_buttons_switch: Switch
-    _run_button: Button
-    _result_table: Table
-    _error_feedback_label: Label
-    _success_feedback_label: Label
-    _wrong_feedback_label: Label
-    _pagination: Pagination
-    _previous_button: Button
-    _next_button: Button
+        self._choose_course_button: Button
+        self._regenerate_button: Button
+        self._topic_markdown: Markdown
+        self._story_textfield: ReStructuredText
+        self._exercise_textfield: ReStructuredText
+        self._sql_input: Textarea
+        self._symbol_controls: Grid
+        self._symbol_buttons_switch: Switch
+        self._run_button: Button
+        self._result_table: Table
+        self._error_feedback_label: Label
+        self._success_feedback_label: Label
+        self._wrong_feedback_label: Label
+        self._pagination: Pagination
+        self._previous_button: Button
+        self._next_button: Button
 
-    def _nav_list_setter(self, val):
+    def _nav_list_setter(self, val: None):
         self._nav_list = [pages.Pages.HOME, pages.Pages.CHOOSE_COURSE, pages.Pages.COURSE]
 
 
@@ -86,13 +88,14 @@ class CoursePage(pages.Page):
     @override
     def get_page(self):
         logger.info("Start loading page.")
-        self._course_name = app.storage.user["course_name"]
-        self._sql_string = app.storage.user["sql_string"]
-        self._database_structure = DatabaseStructure3.model_validate(app.storage.user["database_build"][pages.Pages.CREATE_DATABASE]) \
-            if pages.Pages.CREATE_DATABASE in app.storage.user["database_build"] \
-            else DatabaseStructure3.model_validate(app.storage.user["database_build"][pages.Pages.UPLOAD_DATABASE])
+        self._course_name = pages.load_user_storage("course_name", str)
+        self._sql_string = pages.load_user_storage("sql_string", str)
+        database_build: dict[str, Any] = pages.load_user_storage("database_build", dict[str, Any])
+        self._database_structure = DatabaseStructure3.model_validate(database_build[pages.Pages.CREATE_DATABASE]) \
+            if pages.Pages.CREATE_DATABASE in database_build \
+            else DatabaseStructure3.model_validate(database_build[pages.Pages.UPLOAD_DATABASE])
         self._course_template \
-            = CourseTemplate.model_validate_json(app.storage.user["course_template"])
+            = CourseTemplate.model_validate_json(pages.load_user_storage("course_template", str))
 
         logger.debug(f"Creating virtual database with SQL file:\n{self._sql_string}")
         self._database_instance = sqlite3.connect(":memory:")
@@ -123,7 +126,7 @@ class CoursePage(pages.Page):
                 with pages.SubCard(), ui.column():
                     with ui.row().classes("w-full justify-between items-center"):
                         ui.markdown("Aufgabe").classes("text-h5")
-                        saved_symbol_buttons = app.storage.user.get("sql_symbol_buttons_enabled")
+                        saved_symbol_buttons = pages.load_user_storage("sql_symbol_buttons_enabled", bool, False)
                         self._symbol_buttons_switch = ui.switch(
                             "Sonderzeichen",
                             value=bool(saved_symbol_buttons),
@@ -144,7 +147,7 @@ class CoursePage(pages.Page):
                             "lt-lg w-fit shrink-0 gap-1", remove="w-full")
                         with self._symbol_controls:
                             for symbol in ["_", ".", "'", ">", "<", "=", "+", "-"]:
-                                ui.button(symbol, on_click=lambda symbol=symbol: self._insert_sql_symbol(symbol)) \
+                                ui.button(symbol, on_click=lambda event, symbol=symbol: self._insert_sql_symbol(symbol)) \
                                     .props(f'dense aria-label="{symbol}"') \
                                     .classes("w-9 min-w-0 p-0")
                     ui.timer(0.1, self._initialize_symbol_buttons, once=True)
@@ -184,7 +187,7 @@ class CoursePage(pages.Page):
 
 
     @staticmethod
-    def _pandas_df_to_rows_and_columns(df: DataFrame) -> tuple[list[dict], list[dict]]:
+    def _pandas_df_to_rows_and_columns(df: DataFrame) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
         """Method copied and edited from nicegui.elements.table.
 
         If the change will be included to nicegui, this will be deprecated."""
@@ -198,7 +201,7 @@ class CoursePage(pages.Page):
                              'You can convert them to strings using something like '
                              '`df.columns = ["_".join(col) for col in df.columns.values]`.')
 
-        def is_special_dtype(dtype):
+        def is_special_dtype(dtype: Any):
             return (pd.api.types.is_datetime64_any_dtype(dtype) or
                     pd.api.types.is_timedelta64_dtype(dtype) or
                     pd.api.types.is_complex_dtype(dtype) or
@@ -255,8 +258,8 @@ class CoursePage(pages.Page):
         feedback whether there answer is correct.
         """
 
-        correct_query = self._sample_solutions.exercise_solutions[self._exercise_pointer].sql_query
-        correct_result = pandas.read_sql_query(correct_query, self._database_instance)
+        correct_query: str = self._sample_solutions.exercise_solutions[self._exercise_pointer].sql_query
+        correct_result: DataFrame = pandas.read_sql_query(correct_query, self._database_instance) # pyright: ignore[reportUnknownMemberType]
         user_input = self._sql_input.value or ""
         if user_input == "":
             logger.debug("Method ran with empty user_input and aborts.")
@@ -270,7 +273,7 @@ class CoursePage(pages.Page):
         self._wrong_feedback_label.set_visibility(False)
 
         try:
-            user_result: DataFrame = pandas.read_sql_query(user_input, self._database_instance)
+            user_result: DataFrame = pandas.read_sql_query(user_input, self._database_instance) # pyright: ignore[reportUnknownMemberType]
         except pandas.errors.DatabaseError as e:
             self._error_feedback_label.text = str(e)
             self._error_feedback_label.set_visibility(True)
@@ -390,7 +393,7 @@ class CoursePage(pages.Page):
         """Load course safe."""
 
         try:
-            course_data = app.storage.user["courses"][self._course_name]
+            course_data: dict[str, Any] = pages.load_user_storage("courses", dict[str, dict[str, Any]])[self._course_name]
             self._sample_solutions = CourseTemplate.model_validate_json(course_data["sample_solutions"])
             self._course = Course.model_validate_json(course_data["course"])
             self._story_textfield.content = self._course.story
@@ -425,27 +428,27 @@ class CoursePage(pages.Page):
 
 
     async def _initialize_symbol_buttons(self) -> None:
-        saved_state = app.storage.user.get("sql_symbol_buttons_enabled")
-        if isinstance(saved_state, bool):
-            enabled = saved_state
-        else:
+        if "sql_symbol_buttons_enabled" not in app.storage.user:
             controls_id = json.dumps(str(self._symbol_controls.id))
-            initial_visibility = await ui.run_javascript(f"""(() => {{
+            initial_visibility: Any = cast(Any, await ui.run_javascript(f"""(() => {{
                 const controls = getHtmlElement({controls_id});
                 if (!controls) return null;
                 return getComputedStyle(controls).display !== 'none';
-            }})()""")
+            }})()"""))
             if not isinstance(initial_visibility, bool):
-                raise RuntimeError("Could not determine SQL symbol button visibility")  # noqa: TRY004
+                raise RuntimeError("Could not determine SQL symbol button visibility")
             enabled = initial_visibility
             app.storage.user["sql_symbol_buttons_enabled"] = enabled
+        
+        else:
+            enabled = pages.load_user_storage("sql_symbol_buttons_enabled", bool, False)
 
         self._symbol_controls.classes(remove="lt-lg")
         self._symbol_controls.set_visibility(enabled)
         self._symbol_buttons_switch.value = enabled
 
 
-    def _on_symbol_buttons_change(self, event: events.ValueChangeEventArguments) -> None:
+    def _on_symbol_buttons_change(self, event: events.ValueChangeEventArguments[bool | None]) -> None:
         enabled = bool(event.value)
         app.storage.user["sql_symbol_buttons_enabled"] = enabled
         self._symbol_controls.set_visibility(enabled)
@@ -453,7 +456,7 @@ class CoursePage(pages.Page):
 
     async def _insert_sql_symbol(self, symbol: str) -> None:
         textarea_id = json.dumps(str(self._sql_input.id))
-        inserted = await ui.run_javascript(f"""(() => {{
+        inserted: Any = cast(Any, await ui.run_javascript(f"""(() => {{
             const field = getHtmlElement({textarea_id});
             const textarea = field?.querySelector('textarea');
             if (!textarea) return false;
@@ -463,7 +466,7 @@ class CoursePage(pages.Page):
             textarea.dispatchEvent(new Event('input', {{bubbles: true}}));
             textarea.focus();
             return true;
-        }})()""")
+        }})()"""))
         if inserted is not True:
             raise RuntimeError("Could not insert SQL symbol into the answer field")
 
@@ -471,8 +474,8 @@ class CoursePage(pages.Page):
     def _on_sql_input_change(self) -> None:
         sql_input_value = self._sql_input.value or ""
         app.storage.user["courses"][self._course_name]["sql_input_value"] = sql_input_value
-        if (self._user_answers[self._exercise_pointer] is not None
-                and self._user_answers[self._exercise_pointer][1] != Proofreading.NO_PROOFREADING):
+        user_answer = self._user_answers[self._exercise_pointer]
+        if user_answer is not None and user_answer != Proofreading.NO_PROOFREADING:
             return
         self._user_answers[self._exercise_pointer] = (sql_input_value, Proofreading.NO_PROOFREADING)
         app.storage.user["courses"][self._course_name]["user_answers"] = self._user_answers

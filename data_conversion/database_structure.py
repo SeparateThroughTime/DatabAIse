@@ -1,9 +1,10 @@
 import json
 import logging
 import re
+from typing import Any
 
 import logger_module
-from base_models import DatabaseStructure3, Type, _Attribute, _DataEntry, _Table3
+from base_models import Attribute, DatabaseStructure3, DataEntry, Table3, Type
 
 logger = logger_module.create_logger("data_conversion")
 
@@ -17,7 +18,7 @@ def db_structure_3_to_sql(database: DatabaseStructure3) -> str:
 
     logger.info("Converting DatabaseStructure3 object to string")
     if logger.getEffectiveLevel() == logging.DEBUG:
-        db_without_data = {
+        db_without_data: dict[str, Any] = {
             "topic": database.topic,
             "tables": [{
                 "name": table.name,
@@ -36,7 +37,7 @@ def db_structure_3_to_sql(database: DatabaseStructure3) -> str:
         logger.debug(
             f"DatabaseStructure3 object:\n{json.dumps(db_without_data, indent=2)}")
 
-    sql_list = []
+    sql_list: list[str] = []
     sql_list.append(f"CREATE DATABASE '{database.topic}'")
     sql_list.append(f"USE '{database.topic}'")
     logger.debug("Create database")
@@ -112,19 +113,19 @@ def sql_to_db_structure_3(sql_string: str, disable_debug: bool = True) -> Databa
     return database
 
 
-def _sql_create_entity_tables(entity_tables: list[_Table3], sql_list: list[str]) -> None:
+def _sql_create_entity_tables(entity_tables: list[Table3], sql_list: list[str]) -> None:
     logger.debug("Iterate entity tables")
-    foreign_key_sets: list[tuple[_Table3, _Attribute, str, str]] = []
+    foreign_key_sets: list[tuple[Table3, Attribute, str, str]] = []
     for table in entity_tables:
         sql_list.append(_sql_create_entity_table(table, foreign_key_sets))
     _sql_add_foreign_keys_entity_tables(foreign_key_sets, sql_list)
 
 
-def _sql_create_entity_table(table: _Table3, foreign_key_sets: list[tuple[_Table3, _Attribute, str, str]]) -> str:
+def _sql_create_entity_table(table: Table3, foreign_key_sets: list[tuple[Table3, Attribute, str, str]]) -> str:
     logger.debug(f"Table '{table.name}'")
     create_table_string = f"CREATE TABLE '{table.name}' ("
     logger.debug("Iterate attributes")
-    primary_keys: list[_Attribute] = []
+    primary_keys: list[Attribute] = []
     for attribute in table.attributes:
         attribute_string = _sql_get_attribute(
             table, attribute, primary_keys, foreign_key_sets, False)
@@ -133,7 +134,7 @@ def _sql_create_entity_table(table: _Table3, foreign_key_sets: list[tuple[_Table
     return create_table_string
 
 
-def _sql_get_primary_keys(primary_keys: list[_Attribute], table_name: str) -> str:
+def _sql_get_primary_keys(primary_keys: list[Attribute], table_name: str) -> str:
     if len(primary_keys) == 0:
         logger.error(
             repr(ValueError(f"No primary keys in table {table_name}!")))
@@ -145,10 +146,10 @@ def _sql_get_primary_keys(primary_keys: list[_Attribute], table_name: str) -> st
     return primary_keys_string
 
 
-def _sql_get_attribute(table: _Table3,
-                       attribute: _Attribute,
-                       primary_keys: list[_Attribute],
-                       foreign_key_sets: list[tuple[_Table3, _Attribute, str, str]],
+def _sql_get_attribute(table: Table3,
+                       attribute: Attribute,
+                       primary_keys: list[Attribute],
+                       foreign_key_sets: list[tuple[Table3, Attribute, str, str]],
                        add_foreign_keys: bool) -> str:
     logger.debug(f"Attribute '{attribute.name}'")
     if attribute.primary_key:
@@ -168,7 +169,7 @@ def _sql_get_attribute(table: _Table3,
     return attribute_string
 
 
-def _sql_add_foreign_keys_entity_tables(foreign_key_sets: list[tuple[_Table3, _Attribute, str, str]],
+def _sql_add_foreign_keys_entity_tables(foreign_key_sets: list[tuple[Table3, Attribute, str, str]],
                                         sql_list: list[str]) -> None:
     logger.debug("Iterate foreign keys of entity tables")
     for (table, attribute, ref_table_name, ref_attribute_name) in foreign_key_sets:
@@ -179,18 +180,18 @@ def _sql_add_foreign_keys_entity_tables(foreign_key_sets: list[tuple[_Table3, _A
         sql_list.append(foreign_key_string)
 
 
-def _sql_create_junction_tables(junction_tables: list[_Table3], sql_list: list[str]) -> None:
+def _sql_create_junction_tables(junction_tables: list[Table3], sql_list: list[str]) -> None:
     logger.debug("Iterate junction tables")
     for table in junction_tables:
         sql_list.append(_sql_create_junction_table(table))
 
 
-def _sql_create_junction_table(table: _Table3) -> str:
+def _sql_create_junction_table(table: Table3) -> str:
     logger.debug(f"Table '{table.name}'")
     create_table_string = f"CREATE TABLE '{table.name}' ("
     logger.debug("Iterate attributes")
-    primary_keys: list[_Attribute] = []
-    foreign_key_sets: list[tuple[_Table3, _Attribute, str, str]] = []
+    primary_keys: list[Attribute] = []
+    foreign_key_sets: list[tuple[Table3, Attribute, str, str]] = []
     for attribute in table.attributes:
         create_table_string += f"{_sql_get_attribute(table, attribute, primary_keys,
                                                      foreign_key_sets, True)}, "
@@ -205,7 +206,7 @@ def _sql_create_junction_table(table: _Table3) -> str:
     return create_table_string
 
 
-def _sql_insert_data(tables: list[_Table3], sql_list: list[str]) -> None:
+def _sql_insert_data(tables: list[Table3], sql_list: list[str]) -> None:
     logger.debug("Iterate data entries")
     for table in tables:
         for entry in table.data_entries:
@@ -222,9 +223,9 @@ def _db_get_topic(database: DatabaseStructure3, words: list[str]) -> None:
     database.topic = re.sub("';", "", words[0])
 
 
-def _db_get_table(tables: list[_Table3], words: list[str]) -> None:
+def _db_get_table(tables: list[Table3], words: list[str]) -> None:
     logger.debug("Create table")
-    table = _Table3(name="", attributes=[], data_entries=[])
+    table = Table3(name="", attributes=[], data_entries=[])
     table.name = words[0].replace("'", "")
     logger.debug(f"table name: {table.name}")
 
@@ -232,7 +233,7 @@ def _db_get_table(tables: list[_Table3], words: list[str]) -> None:
     tables.append(table)
 
 
-def _db_get_attributes(table: _Table3, words: list[str]) -> None:
+def _db_get_attributes(table: Table3, words: list[str]) -> None:
     logger.debug("Getting attributes")
     word_pointer = 0
     while word_pointer < len(words):
@@ -246,7 +247,7 @@ def _db_get_attributes(table: _Table3, words: list[str]) -> None:
                 table, words[word_pointer:])
 
 
-def _db_get_attribute(attributes: list[_Attribute], words: list[str]) -> int:
+def _db_get_attribute(attributes: list[Attribute], words: list[str]) -> int:
     attribute_name = re.sub("['(]", "", words[0])
     logger.debug(f"Attribute name: {attribute_name}")
     # attribute_full_type is with paremeters. I.e. VARCHAR(255)
@@ -267,12 +268,12 @@ def _db_get_attribute(attributes: list[_Attribute], words: list[str]) -> int:
         attribute_y_string = re.sub("[^0-9]", "", attribute_full_type_split[2])
         attribute_y = int(attribute_y_string)
 
-    attributes.append(_Attribute(name=attribute_name,
+    attributes.append(Attribute(name=attribute_name,
                       type=attribute_type, x=attribute_x, y=attribute_y))
     return 2
 
 
-def _db_get_primary_keys(table: _Table3, words: list[str]) -> int:
+def _db_get_primary_keys(table: Table3, words: list[str]) -> int:
     word_pointer = 2
     while True:
         attribute_name = re.sub("['();,]", "", words[word_pointer])
@@ -286,7 +287,7 @@ def _db_get_primary_keys(table: _Table3, words: list[str]) -> int:
     return word_pointer
 
 
-def _db_get_relation_tables_foreign_keys(table: _Table3, words: list[str]):
+def _db_get_relation_tables_foreign_keys(table: Table3, words: list[str]):
     logger.debug(f"Foreign key {words[2]}")
     attribute_name = re.sub("['()]", "", words[2])
     ref_table_name = re.sub("['()]", "", words[4])
@@ -347,5 +348,5 @@ def _db_get_data_entry(database: DatabaseStructure3, words: list[str]) -> None:
         if not pointer_is_inside_string:
             data_points.append(" ".join(data_point_words))
 
-    data_entry = _DataEntry(data_points=data_points)
+    data_entry = DataEntry(data_points=data_points)
     table.data_entries.append(data_entry)

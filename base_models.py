@@ -1,10 +1,8 @@
 """Module for all BaseModels that are used for structured AI output.
-
-The private classes are not strict private. They are not meant to be used as standalone, but sometimes it
-is necessary to instantiate them to instantiate a DatabaseStructureX class.
 """
 
 from enum import StrEnum
+from typing import Any, Generic, TypeVar
 
 from pydantic import BaseModel, Field, model_validator
 
@@ -48,7 +46,7 @@ class CourseTemplate(BaseModel):
     exercise_solutions: list[_Solution]
 
 
-class _DataEntry(BaseModel):
+class DataEntry(BaseModel):
     """BaseModel for data entries.
 
     :ivar data_points: List of data points.
@@ -73,7 +71,7 @@ class Type(StrEnum):
     YEAR = "YEAR"
 
 
-class _Attribute(BaseModel):
+class Attribute(BaseModel):
     """BaseModel for attributes.
 
     :ivar name: Name of the attribute.
@@ -94,26 +92,28 @@ class _Attribute(BaseModel):
     foreign_ref_attribute_name: str | None = None
 
 
-class _Table1(BaseModel):
+T = TypeVar("T", bound=Any)
+
+class Table0(BaseModel, Generic[T]):
+
+    attributes: T
+    name: str
+
+class Table1(Table0[list[str]]):
     """BaseModel for tables with only there attribute names.
 
     :ivar name: Name of the table.
     :ivar attributes: List of attribute names.
     """
 
-    name: str
-    attributes: list[str]
 
-
-class _Table2(_Table1):
+class Table2(Table0[list[Attribute]]):
     """BaseModel for tables with full attributes.
 
     :ivar name: Name of the table.
     :ivar attributes: List of attributes.
     """
 
-    name: str
-    attributes: list[_Attribute]
 
     def get_primary_key_indices(self) -> list[int]:
         return [i for i, attribute in enumerate(self.attributes) if attribute.primary_key]
@@ -127,23 +127,23 @@ class _Table2(_Table1):
         except StopIteration:
             raise ValueError(f"Attribute not found: {attribute_name}")
 
-    def get_attribute(self, attribute_name: str) -> _Attribute:
+    def get_attribute(self, attribute_name: str) -> Attribute:
         try:
             return next(attribute for attribute in self.attributes if attribute.name == attribute_name)
         except StopIteration:
             raise ValueError(f"Attribute not found: {attribute_name}")
 
 
-class _Table3(_Table2):
+class Table3(Table2):
     """BaseModel for tables with data.
 
     :ivar data_entries: List of data entries.
     """
 
-    data_entries: list[_DataEntry]
+    data_entries: list[DataEntry]
 
     @model_validator(mode="after")
-    def validate_data_entry_len(self) -> "_Table3":
+    def validate_data_entry_len(self) -> "Table3":
         attribute_count = len(self.attributes)
         for index, entry in enumerate(self.data_entries):
             if len(entry.data_points) != attribute_count:
@@ -174,7 +174,7 @@ class DatabaseStructure1(BaseModel):
     """
 
     topic: str
-    tables: list[_Table1]
+    tables: list[Table1]
 
 
 class DatabaseStructure2(BaseModel):
@@ -185,7 +185,7 @@ class DatabaseStructure2(BaseModel):
     """
 
     topic: str
-    tables: list[_Table2]
+    tables: list[Table2]
 
 
 ORPHANED_MIN = 3
@@ -202,7 +202,7 @@ class DatabaseStructure3(BaseModel):
     """
 
     topic: str
-    tables: list[_Table3]
+    tables: list[Table3]
 
     @model_validator(mode="after")
     def validate_stray_records(self) -> "DatabaseStructure3":
@@ -232,9 +232,9 @@ class DatabaseStructure3(BaseModel):
 
         return self
 
-    def split_entity_junction_tables(self) -> tuple[list[_Table3], list[_Table3]]:
-        entity_tables: list[_Table3] = []
-        junction_tables: list[_Table3] = []
+    def split_entity_junction_tables(self) -> tuple[list[Table3], list[Table3]]:
+        entity_tables: list[Table3] = []
+        junction_tables: list[Table3] = []
         for table in self.tables:
             primary_foreign_key_counter = 0
             for attribute in table.attributes:
@@ -246,17 +246,17 @@ class DatabaseStructure3(BaseModel):
                 entity_tables.append(table)
         return entity_tables, junction_tables
 
-    def _count_stray_records(self, table_selection: list[_Table3]) -> tuple[int, int]:
+    def _count_stray_records(self, table_selection: list[Table3]) -> tuple[int, int]:
         orphaned = 0
         unreferenced = 0
         for table in table_selection:
             for foreign_key_index in table.get_foreign_key_indices():
                 foreign_keys = table.get_column(foreign_key_index)
-                # noinspection bad-argument-type
-                ref_table = self.get_table(
-                    table.attributes[foreign_key_index].foreign_ref_table_name)
+                foreign_ref_table_name = table.attributes[foreign_key_index].foreign_ref_table_name
+                assert foreign_ref_table_name is not None
+                ref_table = self.get_table(foreign_ref_table_name)
                 ref_attribute_name = table.attributes[foreign_key_index].foreign_ref_attribute_name
-                # noinspection bad-argument-type
+                assert ref_attribute_name is not None
                 ref_ids = ref_table.get_column(
                     ref_table.get_attribute_index(ref_attribute_name))
                 for foreign_key in foreign_keys:
@@ -267,7 +267,7 @@ class DatabaseStructure3(BaseModel):
                         unreferenced += 1
         return orphaned, unreferenced
 
-    def get_table(self, table_name: str) -> _Table3:
+    def get_table(self, table_name: str) -> Table3:
         try:
             return next(table for table in self.tables if table.name == table_name)
         except StopIteration:

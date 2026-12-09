@@ -16,7 +16,7 @@ class UploadPage(pages.Page):
     _err_label: Label
     _course_button: Button
 
-    def _nav_list_setter(self, val):
+    def _nav_list_setter(self, val: None):
         self._nav_list = [pages.Pages.HOME, pages.Pages.UPLOAD_DATABASE]
 
     @override
@@ -68,7 +68,7 @@ class UploadPage(pages.Page):
 
     # noinspection unused-parameter
 
-    def _on_rejected(self, e) -> None:
+    def _on_rejected(self) -> None:
         """Notify user for file rejection"""
 
         self._err_label.text = "Fehler beim Upload. Eventuell is die Datei zu groß oder der falsche Dateityp."

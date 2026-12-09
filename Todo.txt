@@ -1,4 +1,5 @@
 - nicegui warning: Event listeners changed after initial definition
+JavaScript response 1s in course_page
 - AI tweaking
     - fokus auf Thema behalten
 - Token analyse

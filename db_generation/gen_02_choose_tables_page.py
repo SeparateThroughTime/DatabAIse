@@ -1,7 +1,7 @@
 """Module for page where user can choose tables."""
 import logging
 import re
-from typing import override
+from typing import Any, override
 
 from nicegui import app, events, ui
 
@@ -16,7 +16,7 @@ class ChooseTablesPage(pages.Page):
 
     _database: DatabaseStructure0
 
-    def _nav_list_setter(self, val):
+    def _nav_list_setter(self, val: None):
         self._nav_list = pages.generate_dynamic_db_generation_nav_list(pages.Pages.CHOOSE_TABLES)
 
 
@@ -31,8 +31,8 @@ class ChooseTablesPage(pages.Page):
     def get_page(self) -> None:
         """Function to build the page"""
 
-        self._database = DatabaseStructure0(topic=app.storage.user["database_build"][pages.Pages.CHOOSE_TOPIC], tables=[])
-
+        topic = pages.load_user_storage("database_build", dict[str, Any])[pages.Pages.CHOOSE_TOPIC]
+        self._database = DatabaseStructure0(topic=topic, tables=[])
         if pages.Pages.CHOOSE_TABLES in app.storage.user["database_build"] and not self.prompt:
             self._database: DatabaseStructure0 = DatabaseStructure0.model_validate(
                 app.storage.user["database_build"][pages.Pages.CHOOSE_TABLES])
@@ -63,7 +63,7 @@ class ChooseTablesPage(pages.Page):
         self.prompt = False
 
 
-    @ui.refreshable
+    @ui.refreshable_method
     def _tables_ui(self) -> None:
         for i in range(len(self._database.tables)):
             with pages.MiniCard(), ui.row():
@@ -71,7 +71,7 @@ class ChooseTablesPage(pages.Page):
                 table_input.value = self._database.tables[i]
                 table_input.on("change", lambda e, index=i: self._on_table_input_change(index, e.args))
                 remove_button = ui.button(icon="delete").props("color=negative")
-                remove_button.on("click", lambda index=i: self._on_remove_button_click(index))
+                remove_button.on("click", lambda event, index=i: self._on_remove_button_click(index))
 
         with pages.MiniCard():
             self._add_button = ui.button(icon="add").props("color=positive").classes("w-full")

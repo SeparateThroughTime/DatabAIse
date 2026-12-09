@@ -1,5 +1,5 @@
 """Module for Page where user can choose a topic."""
-from typing import override
+from typing import Any, override
 
 from nicegui import app, events, ui
 from nicegui.elements.input import Input
@@ -11,7 +11,7 @@ class ChooseTopicPage(pages.Page):
 
     _topic_input: Input
 
-    def _nav_list_setter(self, val):
+    def _nav_list_setter(self, val: None):
         self._nav_list = pages.generate_dynamic_db_generation_nav_list(pages.Pages.CHOOSE_TOPIC)
 
 
@@ -32,7 +32,7 @@ class ChooseTopicPage(pages.Page):
 
         topic: str | None = None
         if pages.Pages.CHOOSE_TOPIC in app.storage.user["database_build"]:
-            topic = app.storage.user["database_build"][pages.Pages.CHOOSE_TOPIC]
+            topic = pages.load_user_storage("database_build", dict[str, Any])[pages.Pages.CHOOSE_TOPIC]
 
         with pages.MainCard(), ui.column():
             ui.markdown("Thema der Datenbank")

@@ -9,6 +9,8 @@ from enum import StrEnum
 from pathlib import Path
 from typing import (
     Any,
+    cast,
+    get_origin,
     overload,
 )
 
@@ -46,17 +48,17 @@ class Page(ABC):
 
 
     @nav_list.setter
-    def nav_list(self, val):
+    def nav_list(self, val: None):
         self._nav_list_setter(val)
 
 
     @abstractmethod
-    def _nav_list_setter(self, val):
+    def _nav_list_setter(self, val: None):
         pass
 
     @property
     def prompt(self) -> bool:
-        return app.storage.user.get("prompt", False)
+        return load_user_storage("prompt", bool, False)
 
     @prompt.setter
     def prompt(self, val: bool):
@@ -83,11 +85,11 @@ class Page(ABC):
 
 
     @overload
-    def navigate_to(self, target: Pages, *, prompt: bool=False, new_tab: bool=False):
+    def navigate_to(self, target: Pages, *, prompt: bool=False, new_tab: bool=False) -> None:
         pass
 
     @overload
-    def navigate_to(self, target: str, *, prompt: bool=False, new_tab: bool=False):
+    def navigate_to(self, target: str, *, prompt: bool=False, new_tab: bool=False) -> None:
         pass
 
     # noinspection default-argument
@@ -98,7 +100,7 @@ class Page(ABC):
         elif isinstance(target, str):
             pass
         else:
-            raise TypeError(f"Invalid target type: {type(target)}")
+            raise TypeError(f"Invalid target type: {type(cast(object, target))}")
         self.save_progress()
         ui.navigate.to(target, new_tab=new_tab)
 
@@ -141,15 +143,14 @@ class Page(ABC):
 
     @staticmethod
     def _add_dark_mode_toggle() -> None:
-        dark_mode = ui.dark_mode(value=bool(app.storage.user.get("dark_mode", False)))
+        dark_mode = ui.dark_mode(value=load_user_storage("dark_mode", bool, False))
 
-        def update_dark_mode(event: events.ValueChangeEventArguments) -> None:
+        def update_dark_mode(event: events.ValueChangeEventArguments[bool | None]) -> None:
             enabled = bool(event.value)
             app.storage.user["dark_mode"] = enabled
             dark_mode.value = enabled
 
-        ui.switch("Dark mode", value=dark_mode.value, on_change=update_dark_mode) \
-            .props("color=white").classes("ml-auto text-white")
+        ui.switch("Dark mode", value=dark_mode.value, on_change=lambda event: update_dark_mode(event)).props("color=white").classes("ml-auto text-white")
 
 
     @staticmethod
@@ -190,7 +191,7 @@ class Page(ABC):
         with BreadcrumbButtonGroup().classes('absolute-left'):
             for nav_key in self._nav_list:
                 title = _PAGE_TITLE[nav_key]
-                ui.button(title, on_click=lambda e=nav_key: self.navigate_to(e))
+                ui.button(title, on_click=lambda event, nav_key=nav_key: self.navigate_to(nav_key))
 
 
     def _footer(self) -> None:
@@ -258,8 +259,8 @@ class BreadcrumbButtonGroup(ButtonGroup):
         super().style('background: transparent;')
         super().classes('no-shadow')
 
-    def __exit__(self, *_):
-        super().__exit__(*_)
+    def __exit__(self, *_: object):
+        super().__exit__(*_) # pyright: ignore[reportUnknownMemberType]
         #number_children = len(self.default_slot.children)
         for index, child in enumerate(self.default_slot.children):
             child.style('padding: 0 24px 0 32px; height: 40px; border-radius: 0 !important;')
@@ -335,7 +336,7 @@ _PAGE_TITLE = {
 def build() -> None:
     """Starts NiceGUI."""
 
-    ui.run(port=8080, title="DatabAIse", language="de-DE",
+    ui.run(port=8080, title="DatabAIse", language="de-DE", # pyright: ignore[reportUnknownMemberType]
            storage_secret="A>dQ@KgXnXQD0iXs", reconnect_timeout=10.0, reload=False)
 
 
@@ -385,10 +386,7 @@ def generate_dynamic_db_generation_nav_list(current_page: Pages) -> list[Pages]:
         nav_list.append(current_page)
         return nav_list
 
-    prompt: bool = False
-    if app.storage.user.get("prompt"):
-        prompt = True
-
+    prompt: bool = load_user_storage("prompt", bool, False)
     db_gen_pages: list[Pages] = \
         [Pages.CHOOSE_TOPIC, Pages.CHOOSE_TABLES, Pages.CHOOSE_ATTRIBUTES, Pages.CREATE_DATABASE]
     def add_page(page: Pages) -> bool:
@@ -399,6 +397,19 @@ def generate_dynamic_db_generation_nav_list(current_page: Pages) -> list[Pages]:
         if add_page(page): break
 
     return nav_list
+
+
+def load_user_storage[T](key: str, obj_type: type[T], null_pointer_val: T | None=None) -> T:
+    try:
+        obj: object = cast(T, app.storage.user[key])
+    except KeyError:
+        if null_pointer_val is not None:
+            return null_pointer_val
+        raise
+    runtime_type = get_origin(obj_type) or obj_type
+    if not isinstance(obj, runtime_type):
+        raise TypeError(f"Key {key} in user storage was expected to be type {type(T)} but was {type(obj)}")
+    return obj
 
 
 @ui.page(_PAGE_LINKS_EXPERIMENTAL_GROUP[Pages.HOME])
@@ -487,10 +498,10 @@ def root_page() -> None:
 
 class TestPage(Page):
 
-    def save_progress(self, **kwargs):
+    def save_progress(self):
         pass
 
-    def _nav_list_setter(self, val):
+    def _nav_list_setter(self, val: None):
         pass
 
     def get_page(self):

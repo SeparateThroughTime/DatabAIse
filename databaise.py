@@ -13,7 +13,7 @@ import re
 import sqlite3
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import overload
+from typing import cast, overload
 
 from agents import Agent, ModelSettings, Runner, RunResult, Usage
 from openai.types import Reasoning
@@ -409,7 +409,7 @@ def namingConventions(s: str) -> str:
 @overload
 def namingConventions(s: None) -> None:
     pass
-def namingConventions(s):
+def namingConventions(s) -> str | None:
     """Tries to fit str to SQL naming conventions
 
     Spaces are replaced with uncerscores, uppercase letters with lowercase
@@ -423,7 +423,7 @@ def namingConventions(s):
         s = re.sub("[ ]", "_", s.lower())
         return re.sub("[^0123456789abcdefghijklmnopqrstuvwxyz_]", "", s)
     else:
-        return s
+        raise TypeError(f"Expected s to be str or None but got {type(cast(object, s))}")
 
 
 @overload

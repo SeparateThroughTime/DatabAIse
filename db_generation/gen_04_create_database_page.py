@@ -22,7 +22,7 @@ class CreateDatabasePage(pages.Page):
     _post_database_build: DatabaseStructure3 | None
     _sql_string: str
 
-    def _nav_list_setter(self, val):
+    def _nav_list_setter(self, val: None):
         self._nav_list = pages.generate_dynamic_db_generation_nav_list(pages.Pages.CREATE_DATABASE)
 
 
@@ -69,13 +69,14 @@ class CreateDatabasePage(pages.Page):
             ui.timer(0.1, lambda: pages.wait_for_ai_response_dialog(self._start_prompt), once=True)
         logger.info("Page built.")
 
-    @ui.refreshable
+    @ui.refreshable_method
     def _download_button(self):
         download_button = ui.button("Download SQL")
-        if self._post_database_build:
+        if self._post_database_build is not None:
             self.save_progress()
+            topic = self._post_database_build.topic
             download_button.on("click",
-                               lambda: ui.download.content(self._sql_string, self._post_database_build.topic + ".sql"))
+                               lambda: ui.download.content(self._sql_string, f"{topic}.sql"))
 
 
     async def _start_prompt(self) -> None:
@@ -133,5 +134,5 @@ class CreateDatabasePage(pages.Page):
                     entry.data_points[i] = databaise.replaceUmlauts(databaise.removeApostrophes(entry.data_points[i]))
 
 
-    def _on_regenerate_button_click(self):
-        self._start_prompt()
+    async def _on_regenerate_button_click(self):
+        await self._start_prompt()
