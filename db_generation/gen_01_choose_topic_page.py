@@ -1,15 +1,19 @@
 """Module for Page where user can choose a topic."""
+from collections.abc import MutableMapping
 from typing import Any, override
 
-from nicegui import app, events, ui
-from nicegui.elements.input import Input
+from nicegui import Client, app, events, ui
 
 import pages
 
 
-class ChooseTopicPage(pages.Page):
+class ChooseTopicPage(pages.Page, MutableMapping):
 
-    _topic_input: Input
+    def __init__(self, control_group: bool = False, client: Client | None = None):
+        self._topic_input_value: str = ""
+
+        super().__init__(control_group=control_group, client=client)
+
 
     def _nav_list_setter(self, val: None):
         self._nav_list = pages.generate_dynamic_db_generation_nav_list(pages.Pages.CHOOSE_TOPIC)
@@ -17,10 +21,7 @@ class ChooseTopicPage(pages.Page):
 
     @override
     def save_progress(self):
-        if not self._topic_input.value:
-            return
-        topic = str(self._topic_input.value or "")
-        app.storage.user["database_build"][pages.Pages.CHOOSE_TOPIC] = topic
+        app.storage.user["database_build"][pages.Pages.CHOOSE_TOPIC] = self._topic_input_value
 
 
     @override
@@ -40,7 +41,7 @@ class ChooseTopicPage(pages.Page):
 
             with ui.row():
                 ui.label("Thema:")
-                self._topic_input = ui.input(value=topic, placeholder="Thema der Datenbank")
+                ui.input(value=topic, placeholder="Thema der Datenbank").bind_value_to(self, "topic_input_value")
 
             ui.button("Senden", on_click=lambda: self._next_page())
 
@@ -57,3 +58,32 @@ class ChooseTopicPage(pages.Page):
     def _handle_key(self, e: events.KeyEventArguments) -> None:
         if e.action.keydown and e.key.enter:
             self._next_page()
+
+
+    def __getitem__(self, key: str) -> Any:
+        match key:
+            case _:
+                raise KeyError(f"{key} not found in TokenUsagePage.")
+
+
+    def __setitem__(self, key: str, value: object) -> None:
+        match key:
+            case "topic_input_value":
+                if isinstance(value, type(self._topic_input_value)):
+                    self._topic_input_value = value
+                else:
+                    raise(TypeError(f"'{key}' has to be of type '{type(self._topic_input_value)}'."))
+            case _:
+                raise KeyError(f"{key} not found in TokenUsagePage.")
+
+
+    def __delitem__(self, key: str):
+        raise RuntimeError("CoursePage cannot delete items in mapping!")
+
+
+    def __iter__(self):
+        yield "None"
+
+
+    def __len__(self) -> int:
+        return 0

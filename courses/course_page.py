@@ -9,21 +9,13 @@ import json
 import logging
 import sqlite3
 import warnings
+from collections.abc import MutableMapping
 from enum import Enum
 from sqlite3 import Connection, DatabaseError
 from typing import Any, cast, override
 
 import pandas
 from nicegui import Client, app, events, ui
-from nicegui.elements.button import Button
-from nicegui.elements.grid import Grid
-from nicegui.elements.label import Label
-from nicegui.elements.markdown import Markdown
-from nicegui.elements.pagination import Pagination
-from nicegui.elements.restructured_text import ReStructuredText
-from nicegui.elements.switch import Switch
-from nicegui.elements.table import Table
-from nicegui.elements.textarea import Textarea
 from pandas.core.frame import DataFrame
 
 import databaise
@@ -41,11 +33,10 @@ class Proofreading(Enum):
     SYNTAX = 3
 
 
-class CoursePage(pages.Page):
+class CoursePage(pages.Page, MutableMapping[str, object]):
     """Class to build the page"""
 
     def __init__(self, control_group: bool=False, client: Client | None=None):
-        super().__init__(control_group= control_group, client=client)
         self._database_instance: Connection
         self._sql_errors: list[tuple[str, DatabaseError]]
 
@@ -55,25 +46,26 @@ class CoursePage(pages.Page):
         self._sample_solutions: CourseTemplate
         self._course_name: str
         self._user_answers: list[tuple[str, Proofreading] | None]
-        self._exercise_pointer: int
+        self._symbol_controls_id: int
+        self._exercise_pointer: int = 1
         self._course_template: CourseTemplate
 
-        self._choose_course_button: Button
-        self._regenerate_button: Button
-        self._topic_markdown: Markdown
-        self._story_textfield: ReStructuredText
-        self._exercise_textfield: ReStructuredText
-        self._sql_input: Textarea
-        self._symbol_controls: Grid
-        self._symbol_buttons_switch: Switch
-        self._run_button: Button
-        self._result_table: Table
-        self._error_feedback_label: Label
-        self._success_feedback_label: Label
-        self._wrong_feedback_label: Label
-        self._pagination: Pagination
-        self._previous_button: Button
-        self._next_button: Button
+        # Primary use for nicegui bindings
+        self._user_input: str = ""
+        self._sql_input_id: int
+        self._symbol_visible: bool = False
+        self._result_table_visible: bool
+        self._result_table_rows: list[dict[str, Any]]
+        self._result_table_columns: list[dict[str, Any]]
+        self._feedback_label_text: str
+        self._error_feedback_label_visible: bool = False
+        self._success_feedback_label_visible: bool = False
+        self._wrong_feedback_label_visible: bool = False
+        self._previous_button_enabled: bool = True
+        self._next_button_text: str = "Nächste Aufgabe"
+
+        super().__init__(control_group= control_group, client=client)
+
 
     def _nav_list_setter(self, val: None):
         self._nav_list = [pages.Pages.HOME, pages.Pages.CHOOSE_COURSE, pages.Pages.COURSE]
@@ -114,49 +106,50 @@ class CoursePage(pages.Page):
         with pages.MainCard():
 
             with ui.column().classes("items-start", remove="items-center"), ui.row().classes("justify-between"):
-                self._regenerate_button = ui.button("Kurs neu generieren", on_click=self._regenerate_course)
+                ui.button("Kurs neu generieren", on_click=self._regenerate_course)
 
             with ui.column():
-                self._topic_markdown = ui.markdown(self._course_name)
+                ui.markdown(self._course_name)
                 with pages.SubCard(), ui.column():
                     ui.markdown("Hintergrundgeschichte").classes("text-h5")
-                    self._story_textfield = ui.restructured_text("")
+                    ui.restructured_text("").bind_content_from(self, "story")
 
 
                 with pages.SubCard(), ui.column():
                     with ui.row().classes("w-full justify-between items-center"):
                         ui.markdown("Aufgabe").classes("text-h5")
-                        saved_symbol_buttons = pages.load_user_storage("sql_symbol_buttons_enabled", bool, False)
-                        self._symbol_buttons_switch = ui.switch(
-                            "Sonderzeichen",
-                            value=bool(saved_symbol_buttons),
-                            on_change=self._on_symbol_buttons_change,
-                        )
+                        saved_symbol_buttons = pages.load_user_storage("symbol_visible", bool, False)
+                        ui.switch("Sonderzeichen", value=bool(saved_symbol_buttons), 
+                            on_change=self._on_symbol_buttons_change).bind_value_to(self, "symbol_visible")
                     with ui.row():
-                        self._previous_button = ui.button("Vorherige Aufgabe",
-                                                on_click=lambda: self._load_exercise(self._exercise_pointer - 1))
-                        self._next_button = ui.button("Nächste Aufgabe",
-                                                on_click=lambda: self._load_exercise(self._exercise_pointer + 1))
-                    self._pagination = ui.pagination(1, len(self._course_template.exercise_solutions),
-                                                        direction_links=False)
-                    self._pagination.on("click", self._on_pagination_change)
-                    self._exercise_textfield = ui.restructured_text("")
+                        ui.button("Vorherige Aufgabe", on_click=lambda: self._load_exercise(increment=-1)
+                                  ).bind_enabled_from(self, "previous_button_enabled")
+                        ui.button("Nächste Aufgabe", on_click=lambda: self._load_exercise(increment=1)
+                                  ).bind_text_from(self, "next_button_text")
+                    ui.pagination(1, len(self._course_template.exercise_solutions), direction_links=False
+                                  ).bind_value(self, "exercise_pointer").on("click", self._on_pagination_change)
+                    ui.restructured_text("").bind_content_from(self, "exercise")
                     with ui.row().classes("w-full no-wrap gap-2"):
-                        self._sql_input = ui.textarea(on_change=self._on_sql_input_change).classes("grow min-w-0")
-                        self._symbol_controls = ui.grid(columns=2).classes(
-                            "lt-lg w-fit shrink-0 gap-1", remove="w-full")
-                        with self._symbol_controls:
+                        sql_input = ui.textarea(on_change=self._on_sql_input_change).classes("grow min-w-0"
+                            ).bind_value(self, "sql_input")
+                        self._sql_input_id = sql_input.id
+                        with ui.grid(columns=2).classes("w-fit shrink-0 gap-1", remove="w-full"
+                                                        ) as symbol_controls:
+                            symbol_controls.bind_visibility_from(self, "symbol_visible")
+                            self._symbol_controls_id = symbol_controls.id
                             for symbol in ["_", ".", "'", ">", "<", "=", "+", "-"]:
-                                ui.button(symbol, on_click=lambda event, symbol=symbol: self._insert_sql_symbol(symbol)) \
-                                    .props(f'dense aria-label="{symbol}"') \
-                                    .classes("w-9 min-w-0 p-0")
+                                ui.button(symbol, on_click=lambda event, symbol=symbol: self._insert_sql_symbol(symbol)
+                                    ).props(f'dense aria-label="{symbol}"').classes("w-9 min-w-0 p-0")
+
                     ui.timer(0.1, self._initialize_symbol_buttons, once=True)
-                    self._run_button = ui.button("Antwort überprüfen", on_click=self._run_sql)
-                    self._success_feedback_label = pages.SuccessLabel("").set_visibility(False)
-                    self._error_feedback_label = pages.ErrorLabel("").set_visibility(False)
-                    self._wrong_feedback_label = pages.WrongLabel("").set_visibility(False)
-                    self._result_table = ui.table(rows=[{}], columns=[{}])
-                    self._result_table.set_visibility(False)
+                    ui.button("Antwort überprüfen", on_click=self._run_sql)
+                    pages.SuccessLabel("").bind_visibility_from(self, "success_feedback_label_visible"
+                                         ).bind_text_from(self, "feedback_label_text")
+                    pages.ErrorLabel("").bind_visibility_from(self, "error_feedback_label_visible"
+                                       ).bind_text_from(self, "feedback_label_text")
+                    pages.WrongLabel("").bind_visibility_from(self, "wrong_feedback_label_visible"
+                                       ).bind_text_from(self, "feedback_label_text")
+                    self._result_table()
 
                 with ui.card(), ui.column():
                     ui.markdown("Tabellen der Datenbank").classes("text-h5")
@@ -179,6 +172,19 @@ class CoursePage(pages.Page):
             ui.timer(0.1, lambda: pages.wait_for_ai_response_dialog(self._generate_course), once=True)
         logger.info("Page built finished.")
 
+
+    @ui.refreshable_method
+    def _result_table(self) -> None:
+        try:
+            rows = self._result_table_rows
+            columns = self._result_table_columns
+            visible = self._result_table_visible
+        except AttributeError:
+            rows: list[dict[str, Any]] = [{}]
+            columns: list[dict[str, Any]] = [{}]
+            visible = False
+        ui.table(rows=rows, columns=columns).set_visibility(visible)
+        
 
     def _finished_course(self) -> None:
         """Triggered from the next_button after the last exercise to return to ChooseCoursePage."""
@@ -258,88 +264,82 @@ class CoursePage(pages.Page):
         feedback whether there answer is correct.
         """
 
-        correct_query: str = self._sample_solutions.exercise_solutions[self._exercise_pointer].sql_query
+        correct_query: str = self._sample_solutions.exercise_solutions[self._exercise_pointer - 1].sql_query
         correct_result: DataFrame = pandas.read_sql_query(correct_query, self._database_instance) # pyright: ignore[reportUnknownMemberType]
-        user_input = self._sql_input.value or ""
-        if user_input == "":
+        if self._user_input == "":
             logger.debug("Method ran with empty user_input and aborts.")
             return
 
-        self._error_feedback_label.text = ""
-        self._error_feedback_label.set_visibility(False)
-        self._success_feedback_label.text = ""
-        self._success_feedback_label.set_visibility(False)
-        self._wrong_feedback_label.text = ""
-        self._wrong_feedback_label.set_visibility(False)
+        self._feedback_label_text = ""
+        self._error_feedback_label_visible = False
+        self._success_feedback_label_visible = False
+        self._wrong_feedback_label_visible = False
 
         try:
-            user_result: DataFrame = pandas.read_sql_query(user_input, self._database_instance) # pyright: ignore[reportUnknownMemberType]
+            user_result: DataFrame = pandas.read_sql_query(self._user_input, self._database_instance) # pyright: ignore[reportUnknownMemberType]
         except pandas.errors.DatabaseError as e:
-            self._error_feedback_label.text = str(e)
-            self._error_feedback_label.set_visibility(True)
-            self._result_table.set_visibility(False)
-            self._user_answers[self._exercise_pointer] = (user_input, Proofreading.SYNTAX)
+            self._feedback_label_text = str(e)
+            self._error_feedback_label_visible = True
+            self._result_table_visible = False
+            self._user_answers[self._exercise_pointer - 1] = (self._user_input, Proofreading.SYNTAX)
         else:
             with warnings.catch_warnings(record=False):
                 warnings.simplefilter("ignore")
-                self._result_table.rows, self._result_table.columns = self._pandas_df_to_rows_and_columns(user_result)
+                self._result_table_rows, self._result_table_columns = self._pandas_df_to_rows_and_columns(user_result)
             if correct_result.equals(user_result):
-                self._success_feedback_label.text = "Deine Antwort ist richtig!"
-                self._success_feedback_label.set_visibility(True)
-                self._user_answers[self._exercise_pointer] = (user_input, Proofreading.CORRECT)
+                self._feedback_label_text = "Deine Antwort ist richtig!"
+                self._success_feedback_label_visible = True
+                self._user_answers[self._exercise_pointer - 1] = (self._user_input, Proofreading.CORRECT)
             else:
-                self._wrong_feedback_label.text = ("Dein Ergebnis stimmt noch nicht mit den Lösungen überein.\n"
+                self._feedback_label_text = ("Dein Ergebnis stimmt noch nicht mit den Lösungen überein.\n"
                                             "Überprüfe, ob du einen Fehler gemacht hast. Falls du trotzdem glaubst, "
                                             "dass deine Eingabe korrekt ist, frage bei deiner Lehrkraft nach. Da "
                                             "die Aufgaben KI-generiert sind, könnte auch die Lösung falsch sein.")
-                self._wrong_feedback_label.set_visibility(True)
-                self._user_answers[self._exercise_pointer] = (user_input, Proofreading.WRONG)
-            self._result_table.set_visibility(True)
+                self._wrong_feedback_label_visible = True
+                self._user_answers[self._exercise_pointer - 1] = (self._user_input, Proofreading.WRONG)
+            self._result_table_visible = True
         finally:
+            self._result_table.refresh()
             app.storage.user["courses"][self._course_name]["user_answers"] = self._user_answers
 
 
-    def _load_exercise(self, exercise_pointer: int) -> None:
+    def _load_exercise(self, increment: int = 0) -> None:
         """Triggered from the next_button to display next exercise."""
 
-        self._exercise_pointer = exercise_pointer
+        self._exercise_pointer += increment
         app.storage.user["courses"][self._course_name]["exercise_pointer"] = self._exercise_pointer
-        self._pagination.set_value(self._exercise_pointer + 1)
 
         if self._exercise_pointer > len(self._course.exercises):
             self._finished_course()
             return
 
-        if self._exercise_pointer + 1> len(self._course.exercises):
-            self._next_button.text = "Kurs abschließen"
+        if self._exercise_pointer >= len(self._course.exercises):
+            self._next_button_text = "Kurs abschließen"
         else:
-            self._next_button.text = "Nächste Aufgabe"
+            self._next_button_text = "Nächste Aufgabe"
 
-        if self._exercise_pointer <= 0:
-            self._previous_button.props("disabled")
+        if self._exercise_pointer - 1 <= 0:
+            self._previous_button_enabled = False
         else:
-            self._previous_button.props(remove="disabled")
+            self._previous_button_enabled = True
 
-        if self._exercise_pointer > len(self._course.exercises):
-            #raise Exception("Exercise " + str(exercise_pointer) + " does not exist in:\n" + str(app.storage.user["exercise_json"]))
+        if self._exercise_pointer - 1 > len(self._course.exercises):
             return
 
-        self._result_table.set_visibility(False)
-        self._error_feedback_label.text = ""
-        self._error_feedback_label.set_visibility(False)
-        self._success_feedback_label.text = ""
-        self._success_feedback_label.set_visibility(False)
-        self._wrong_feedback_label.text = ""
-        self._wrong_feedback_label.set_visibility(False)
-        self._exercise_textfield.content = self._course.exercises[self._exercise_pointer]
-        self._sql_input.value = ""
+        self._result_table_visible = False
+        self._feedback_label_text = ""
+        self._error_feedback_label_visible = False
+        self._success_feedback_label_visible = False
+        self._wrong_feedback_label_visible = False
+        self._user_input = ""
 
-        user_answer = self._user_answers[self._exercise_pointer]
+        self._result_table.refresh()
+
+        user_answer = self._user_answers[self._exercise_pointer - 1]
         if user_answer is not None:
-            (user_input, _) = (self._user_answers[self._exercise_pointer] or (None, None))
-            if user_input is not None:
+            (self._user_input, _) = (self._user_answers[self._exercise_pointer - 1] or ("", None))
+            if self._user_input:
                 logger.info("Found user answer for exercise.")
-                self._sql_input.value = user_input
                 self._run_sql()
 
 
@@ -363,7 +363,8 @@ class CoursePage(pages.Page):
 
         app.storage.user["courses"][self._course_name] = {}
         logger.info("Start AI call for sample solutions.")
-        self._sample_solutions = await databaise.course_create_sample_solutions(self._database_structure, self._course_template)
+        self._sample_solutions = await databaise.course_create_sample_solutions(
+            self._database_structure, self._course_template)
         logger.info("Sample solutions generated.")
         app.storage.user["courses"][self._course_name]["sample_solutions"] = self._sample_solutions.model_dump_json()
         logger.info("Start AI call for course generation.")
@@ -371,8 +372,9 @@ class CoursePage(pages.Page):
         logger.info("Course generated.")
         app.storage.user["courses"][self._course_name]["course"] = self._course.model_dump_json()
         self._user_answers = [None for _ in self._course.exercises]
+        self._exercise_pointer = 1
 
-        self._ready(0)
+        self._ready()
 
 
     def _regenerate_course(self) -> None:
@@ -393,10 +395,10 @@ class CoursePage(pages.Page):
         """Load course safe."""
 
         try:
-            course_data: dict[str, Any] = pages.load_user_storage("courses", dict[str, dict[str, Any]])[self._course_name]
+            course_data: dict[str, Any] = pages.load_user_storage(
+                "courses", dict[str, dict[str, Any]])[self._course_name]
             self._sample_solutions = CourseTemplate.model_validate_json(course_data["sample_solutions"])
             self._course = Course.model_validate_json(course_data["course"])
-            self._story_textfield.content = self._course.story
             self._user_answers = course_data["user_answers"]
             self._exercise_pointer = course_data["exercise_pointer"]
             self._exercise_pointer = ((self._exercise_pointer - 1) % len(self._course.exercises)) + 1
@@ -404,10 +406,12 @@ class CoursePage(pages.Page):
             logger.exception("Error on loading course. Generating new course to proceed.")
             ui.timer(0.1, self._generate_course, once=True)
         else:
-            self._ready(course_data["exercise_pointer"])
+            self._exercise_pointer = course_data["exercise_pointer"]
+            self._exercise_pointer = ((self._exercise_pointer - 1) % len(self._course.exercises)) + 1
+            self._ready()
 
 
-    def _ready(self, exercise_pointer: int) -> None:
+    def _ready(self) -> None:
         """Run after all data is ready to use.
 
         As the AI prompts need to run in a different thread than the page
@@ -417,8 +421,7 @@ class CoursePage(pages.Page):
         """
 
         app.storage.user["courses"][self._course_name]["user_answers"] = self._user_answers
-        self._story_textfield.content = self._course.story
-        self._load_exercise(exercise_pointer)
+        self._load_exercise()
         logger.info("UI updated.")
 
 
@@ -428,34 +431,27 @@ class CoursePage(pages.Page):
 
 
     async def _initialize_symbol_buttons(self) -> None:
-        if "sql_symbol_buttons_enabled" not in app.storage.user:
-            controls_id = json.dumps(str(self._symbol_controls.id))
+        if "symbol_visible" not in app.storage.user:
             initial_visibility: Any = cast(Any, await ui.run_javascript(f"""(() => {{
-                const controls = getHtmlElement({controls_id});
+                const controls = getHtmlElement({self._symbol_controls_id});
                 if (!controls) return null;
                 return getComputedStyle(controls).display !== 'none';
             }})()"""))
             if not isinstance(initial_visibility, bool):
                 raise RuntimeError("Could not determine SQL symbol button visibility")
-            enabled = initial_visibility
-            app.storage.user["sql_symbol_buttons_enabled"] = enabled
+            self._symbol_visible = initial_visibility
+            app.storage.user["symbol_visible"] = self._symbol_visible
         
         else:
-            enabled = pages.load_user_storage("sql_symbol_buttons_enabled", bool, False)
-
-        self._symbol_controls.classes(remove="lt-lg")
-        self._symbol_controls.set_visibility(enabled)
-        self._symbol_buttons_switch.value = enabled
+            self._symbol_visible = pages.load_user_storage("symbol_visible", bool, False)
 
 
-    def _on_symbol_buttons_change(self, event: events.ValueChangeEventArguments[bool | None]) -> None:
-        enabled = bool(event.value)
-        app.storage.user["sql_symbol_buttons_enabled"] = enabled
-        self._symbol_controls.set_visibility(enabled)
+    def _on_symbol_buttons_change(self) -> None:
+        app.storage.user["symbol_visible"] = self._symbol_visible
 
 
     async def _insert_sql_symbol(self, symbol: str) -> None:
-        textarea_id = json.dumps(str(self._sql_input.id))
+        textarea_id = json.dumps(str(self._sql_input_id))
         inserted: Any = cast(Any, await ui.run_javascript(f"""(() => {{
             const field = getHtmlElement({textarea_id});
             const textarea = field?.querySelector('textarea');
@@ -472,16 +468,94 @@ class CoursePage(pages.Page):
 
 
     def _on_sql_input_change(self) -> None:
-        sql_input_value = self._sql_input.value or ""
-        app.storage.user["courses"][self._course_name]["sql_input_value"] = sql_input_value
-        user_answer = self._user_answers[self._exercise_pointer]
+        app.storage.user["courses"][self._course_name]["sql_input_value"] = self._user_input
+        user_answer = self._user_answers[self._exercise_pointer - 1]
         if user_answer is not None and user_answer != Proofreading.NO_PROOFREADING:
             return
-        self._user_answers[self._exercise_pointer] = (sql_input_value, Proofreading.NO_PROOFREADING)
+        self._user_answers[self._exercise_pointer - 1] = (self._user_input, Proofreading.NO_PROOFREADING)
         app.storage.user["courses"][self._course_name]["user_answers"] = self._user_answers
 
 
     def _on_pagination_change(self) -> None:
         logger.debug("Pagination click detected")
-        pagination_value = (self._pagination.value or 0) - 1
-        self._load_exercise(pagination_value)
+        print(f"pointer: {self._exercise_pointer}")
+        self._load_exercise()
+
+
+    def __getitem__(self, key: str) -> Any:
+        match key:
+            case "story":
+                try:
+                    return self._course.story
+                except AttributeError:
+                    return ""
+            case "exercise":
+                try:
+                    return self._course.exercises[self._exercise_pointer - 1]
+                except AttributeError:
+                    return ""
+                except IndexError:
+                    return ""
+            case "sql_input":
+                return self._user_input
+            case "symbol_visible":
+                return self._symbol_visible
+            case "feedback_label_text":
+                return self._feedback_label_text
+            case "error_feedback_label_visible":
+                return self._error_feedback_label_visible
+            case "success_feedback_label_visible":
+                return self._success_feedback_label_visible
+            case "wrong_feedback_label_visible":
+                return self._wrong_feedback_label_visible
+            case "exercise_pointer":
+                return self._exercise_pointer
+            case "previous_button_enabled":
+                return self._previous_button_enabled
+            case "next_button_text":
+                return self._next_button_text
+            case _:
+                raise KeyError(f"{key} not found in TokenUsagePage.")
+
+
+    def __setitem__(self, key: str, value: object) -> None:
+        match key:
+            case "sql_input":
+                if isinstance(value, type(self._user_input)):
+                    self._user_input = value
+                else:
+                    raise(TypeError(f"'{key}' has to be of type '{type(self._user_input)}'."))
+            case "symbol_visible":
+                if isinstance(value, type(self._symbol_visible)):
+                    self._symbol_visible = value
+                else:
+                    raise(TypeError(f"'{key}' has to be of type '{type(self._symbol_visible)}'."))
+            case "exercise_pointer":
+                if isinstance(value, type(self._exercise_pointer)):
+                    self._exercise_pointer = value
+                else:
+                    raise(TypeError(f"'{key}' has to be of type '{type(self._exercise_pointer)}'."))
+            case _:
+                raise KeyError(f"{key} not found in TokenUsagePage.")
+
+
+    def __delitem__(self, key: str):
+        raise RuntimeError("CoursePage cannot delete items in mapping!")
+
+
+    def __iter__(self):
+        yield "story"
+        yield "exercise"
+        yield "sql_input"
+        yield "symbol_visible"
+        yield "feedback_label_text"
+        yield "error_feedback_label_visible"
+        yield "success_feedback_label_visible"
+        yield "wrong_feedback_label_visible"
+        yield "exercise_pointer"
+        yield "previous_button_enabled"
+        yield "next_button_text"
+
+
+    def __len__(self) -> int:
+        return 11
