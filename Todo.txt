@@ -1,5 +1,7 @@
 - nicegui warning: Event listeners changed after initial definition
 JavaScript response 1s in course_page
+- course_page symbol buttons not working
+- course_page bindings slow
 - Token analyse
 - Shortcuts
 

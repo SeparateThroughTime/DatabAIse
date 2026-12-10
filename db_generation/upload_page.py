@@ -1,19 +1,24 @@
 """Module for page where user can upload a database."""
 
-from typing import override
+from collections.abc import MutableMapping
+from typing import Any, override
 
-from nicegui import app, events, ui
+from nicegui import Client, app, events, ui
 from nicegui.elements.button import Button
-from nicegui.elements.label import Label
 from nicegui.elements.upload_files import FileUpload
 
 import pages
 from data_conversion import database_structure
 
 
-class UploadPage(pages.Page):
+class UploadPage(pages.Page, MutableMapping[str, Any]):
 
-    _err_label: Label
+    def __init__(self, control_group: bool = False, client: Client | None = None):
+
+        super().__init__(control_group=control_group, client=client)
+        self._err_label_text: str = "Keine Datei ausgewählt!"
+        self._err_label_visible: bool = False
+    
     _course_button: Button
 
     def _nav_list_setter(self, val: None):
@@ -29,8 +34,8 @@ class UploadPage(pages.Page):
                 "Hier kannst du deine bereits erstellte Datenbank hochladen. Bitte beachte, dass nur Datenbanken funktionieren, die mit diesem Tool erstellt wurden.")
             ui.upload(label="SQL-File", max_file_size=512288, on_upload=lambda e: self._on_upload(e.file),
                       auto_upload=True, on_rejected=self._on_rejected).props('accept=".sql"')
-            self._err_label = pages.ErrorLabel("Keine Datei ausgewählt!")
-            self._err_label.visible = False
+            pages.ErrorLabel("Keine Datei ausgewählt!").bind_text_from(self, "err_label_text"
+                                                      ).bind_visibility_from(self, "err_label_visible")
             self._course_button = ui.button(
                 "Zur Kurswahl", on_click=self._next_page).props("disable")
             ui.keyboard(on_key=self._handle_key)
@@ -47,7 +52,8 @@ class UploadPage(pages.Page):
         """Redirects to :class:`courses.choos_course_page` if upload was successful."""
 
         if "sql_string" not in app.storage.user:
-            self._err_label.visible = True
+            self._err_label_text = "Keine Datei ausgewählt!"
+            self._err_label_visible = True
             return
 
         self.navigate_to(pages.Pages.CHOOSE_COURSE)
@@ -64,12 +70,41 @@ class UploadPage(pages.Page):
         print(database.model_dump_json(indent=2))
         app.storage.user["courses"] = {}
         self._course_button.props(remove="disable")
-        self._err_label.visible = False
+        self._err_label_visible = False
 
     # noinspection unused-parameter
 
     def _on_rejected(self) -> None:
         """Notify user for file rejection"""
 
-        self._err_label.text = "Fehler beim Upload. Eventuell is die Datei zu groß oder der falsche Dateityp."
-        self._err_label.visible = True
+        self._err_label_text = "Fehler beim Upload. Eventuell is die Datei zu groß oder der falsche Dateityp."
+        self._err_label_visible = True
+
+
+    def __getitem__(self, key: str) -> Any:
+        match key:
+            case "err_label_text":
+                return self._err_label_text
+            case "err_label_visible":
+                return self._err_label_visible
+            case _:
+                raise KeyError(f"{key} not found in TokenUsagePage.")
+    
+    
+    def __setitem__(self, key: str, value: object) -> None:
+        match key:
+            case _:
+                raise KeyError(f"{key} not found in TokenUsagePage.")
+
+
+    def __delitem__(self, key: str):
+        raise RuntimeError("CoursePage cannot delete items in mapping!")
+
+
+    def __iter__(self):
+        yield "err_label_text"
+        yield "err_label_visible"
+
+
+    def __len__(self) -> int:
+        return 2

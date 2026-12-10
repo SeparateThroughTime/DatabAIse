@@ -1,18 +1,21 @@
 """Module for Page where user can choose a topic."""
+from collections.abc import MutableMapping
 from typing import Any, override
 
-from nicegui import app, events, ui
-from nicegui.elements.input import Input
-from nicegui.elements.textarea import Textarea
+from nicegui import Client, app, events, ui
 
 import pages
 import sensitive_data
 
 
-class ChooseTopicPage(pages.Page):
+class ChooseTopicPage(pages.Page, MutableMapping):
 
-    _topic_input: Input
-    _topic_context_input: Textarea
+    def __init__(self, control_group: bool = False, client: Client | None = None):
+        self._topic_input_value: str = ""
+        self._topic_context_input_value: str = ""
+
+        super().__init__(control_group=control_group, client=client)
+
 
     def _nav_list_setter(self, val: None):
         self._nav_list = pages.generate_dynamic_db_generation_nav_list(pages.Pages.CHOOSE_TOPIC)
@@ -21,8 +24,8 @@ class ChooseTopicPage(pages.Page):
     @override
     def save_progress(self):
         build = pages.load_user_storage("database_build", dict[str, Any])
-        build[pages.Pages.CHOOSE_TOPIC] = str(self._topic_input.value or "").strip()
-        build["topic_context"] = str(self._topic_context_input.value or "").strip()
+        build[pages.Pages.CHOOSE_TOPIC] = str(self._topic_input_value or "").strip()
+        build["topic_context"] = str(self._topic_context_input_value or "").strip()
 
 
     @override
@@ -42,13 +45,13 @@ class ChooseTopicPage(pages.Page):
         with pages.MainCard(), ui.column():
             ui.markdown("Thema der Datenbank")
             ui.label("Gib das Thema und den gewünschten inhaltlichen Rahmen der Datenbank an.")
-            self._topic_input = ui.input(value=topic, label="Thema", placeholder="z. B. Plattformspiele")
-            self._topic_context_input = ui.textarea(
+            ui.input(value=topic, label="Thema", placeholder="z. B. Plattformspiele").bind_value_to(self, "topic_input")
+            ui.textarea(
                 value=topic_context,
                 label="Zusätzliche Beschreibung (optional)",
                 placeholder=("Beschreibe die Welt, den Bereich oder die Perspektive, die gemeint ist, "
                              "sowie wichtige Begriffe und was nicht dazugehören soll."),
-            ).classes("w-full")
+                ).classes("w-full").bind_label_to(self, "topic_context_input_value")
             ui.label("Wenn ausgefüllt, hilft die Beschreibung dabei, Tabellen und Begriffe genauer vorzuschlagen.")
 
             ui.button("Senden", on_click=lambda: self._next_page())
@@ -60,7 +63,7 @@ class ChooseTopicPage(pages.Page):
     def _next_page(self) -> None:
         """Saves topic that user chose and redirects to :class:`db_generation.gen_02_choose_tables_page`"""
 
-        if not str(self._topic_input.value or "").strip():
+        if not str(self._topic_input_value or "").strip():
             with ui.dialog() as dialog, ui.card(), ui.column():
                 ui.label("Bitte gib ein Thema für die Datenbank an.")
                 ui.button("Ok", on_click=dialog.close)
@@ -68,8 +71,8 @@ class ChooseTopicPage(pages.Page):
             return
 
         if sensitive_data.check_sensitive_inputs([
-            ("Thema", str(self._topic_input.value or "")),
-            ("Zusätzliche Beschreibung", str(self._topic_context_input.value or "")),
+            ("Thema", str(self._topic_input_value or "")),
+            ("Zusätzliche Beschreibung", str(self._topic_context_input_value or "")),
         ]):
             return
 
@@ -79,3 +82,37 @@ class ChooseTopicPage(pages.Page):
     def _handle_key(self, e: events.KeyEventArguments) -> None:
         if e.action.keydown and e.key.enter:
             self._next_page()
+
+
+    def __getitem__(self, key: str) -> Any:
+        match key:
+            case _:
+                raise KeyError(f"{key} not found in TokenUsagePage.")
+
+
+    def __setitem__(self, key: str, value: object) -> None:
+        match key:
+            case "topic_input_value":
+                if isinstance(value, type(self._topic_input_value)):
+                    self._topic_input_value = value
+                else:
+                    raise(TypeError(f"'{key}' has to be of type '{type(self._topic_input_value)}'."))
+            case "topic_context_input_value":
+                if isinstance(value, type(self._topic_context_input_value)):
+                    self._topic_context_input_value = value
+                else:
+                    raise(TypeError(f"'{key}' has to be of type '{type(self._topic_context_input_value)}'."))
+            case _:
+                raise KeyError(f"{key} not found in TokenUsagePage.")
+
+
+    def __delitem__(self, key: str):
+        raise RuntimeError("CoursePage cannot delete items in mapping!")
+
+
+    def __iter__(self):
+        yield "None"
+
+
+    def __len__(self) -> int:
+        return 0

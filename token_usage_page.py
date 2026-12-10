@@ -8,7 +8,7 @@ from decimal import Decimal
 from pathlib import Path
 from typing import Any, override
 
-from nicegui import ui
+from nicegui import Client, ui
 
 import pages
 
@@ -36,22 +36,28 @@ _USAGE_TABLE_COLUMNS = [
 class TokenUsagePage(pages.Page, Mapping[str, Any]):
     """Display token usage totals, models, estimated costs, and cumulative usage per agent."""
 
-    _start_date: str
-    _end_date: str
-    _overview_empty_visible: bool
-    _agent_names: list[str]
-    _agent_charts: list["_AgentChart"]
-    _agent_empty_labels: list["_AgentEmptyLabel"]
-    _overview_table: Any
-    _agent_tables: list[Any]
-    _overview_cost_label: Any
-    _agent_cost_labels: list[Any]
+    def __init__(self, control_group: bool = False, client: Client | None = None):
+
+        self.__overview_options: dict[str, Any] = {}
+
+        self._start_date: str
+        self._end_date: str
+        self._overview_empty_visible: bool = False
+        self._overview_cost_label_text: str = ""
+        self._overview_table_rows: list[dict[str, Any]] = [{}]
+        self._agent_names: list[str]
+        self._agent_charts: list[TokenUsagePage._AgentChart] = []
+        self._agent_empty_labels: list[TokenUsagePage._AgentEmptyLabel] = []
+        self._agent_tables: list[TokenUsagePage._AgentTable] = []
+        self._agent_cost_labels: list[TokenUsagePage._AgentCostLabel] = []
+
+        super().__init__(control_group=control_group, client=client)
+
 
     def _nav_list_setter(self, val: None) -> None:
         self._nav_list = [pages.Pages.HOME, pages.Pages.TOKEN_TRACKER]
 
 
-    __overview_options: dict[str, Any]
     @property
     def _overview_options(self) -> dict[str, Any]:
             return self.__overview_options
@@ -79,13 +85,7 @@ class TokenUsagePage(pages.Page, Mapping[str, Any]):
 
     @override
     def get_page(self) -> None:
-        self._overview_options = {}
-        self._overview_empty_visible = False
         self._agent_names = self._load_agent_names()
-        self._agent_charts = []
-        self._agent_empty_labels = []
-        self._agent_tables = []
-        self._agent_cost_labels = []
         today = date.today()
 
         with pages.MainCard(), ui.column().classes("w-full"):
@@ -123,42 +123,57 @@ class TokenUsagePage(pages.Page, Mapping[str, Any]):
             with ui.tab_panels(tabs, value="overview").classes("w-full"):
                 with ui.tab_panel("overview"):
                     ui.label("Keine Aufrufe im gewählten Zeitraum.").bind_visibility(self, "overview_empty_visible")
-                    self._overview_cost_label = ui.label("Gesamtkosten aller Agenten: 0,00000000 €").classes(
-                        "text-h6"
-                    )
+                    self._overview_cost_label = ui.label("Gesamtkosten aller Agenten: 0,00000000 €").classes("text-h6"
+                        ).bind_text_from(self, "overview_cost_label_text")
                     self._overview_chart()
-                    self._overview_table = ui.table(columns=_USAGE_TABLE_COLUMNS, rows=[]).classes("w-full")
+                    self._overview_table()
 
                 for tab_key, agent_name in agent_tab_keys.items():
                     with ui.tab_panel(tab_key):
                         self._agent_empty_labels.append(self._AgentEmptyLabel(self))
                         self._agent_charts.append(self._AgentChart(agent_name))
-                        self._agent_cost_labels.append(
-                            ui.label("Gesamtkosten aller Aufrufe: 0,00000000 €").classes("text-h6")
-                        )
-                        self._agent_tables.append(ui.table(columns=_USAGE_TABLE_COLUMNS, rows=[]).classes("w-full"))
+                        self._agent_cost_labels.append(TokenUsagePage._AgentCostLabel(self))
+                        self._agent_tables.append(TokenUsagePage._AgentTable())
 
         self._apply_window()
 
-    def _load_agent_names(self) -> list[str]:
-        if not TOKEN_TRACKER_DB.is_file():
-            return []
 
-        with closing(sqlite3.connect(TOKEN_TRACKER_DB)) as connection:
-            table_exists = connection.execute(
-                "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'ai_calls'"
-            ).fetchone()
-            if table_exists is None:
-                return []
-            rows = connection.execute(
-                "SELECT DISTINCT agent_name FROM ai_calls ORDER BY agent_name"
-            ).fetchall()
-        return [row[0] for row in rows]
+    @ui.refreshable_method
+    def _overview_table(self) -> None:
+        ui.table(columns=_USAGE_TABLE_COLUMNS, rows=self._overview_table_rows).classes("w-full")
 
 
     @ui.refreshable_method
     def _overview_chart(self) -> None:
         ui.echart(self._overview_options).classes("w-full h-96")
+
+
+    class _AgentTable:
+
+        def __init__(self):
+            self._rows: list[dict[str, Any]] = [{}]
+            self._agent_table()
+
+
+        def refresh(self, rows: list[dict[str, Any]]):
+            self._rows = rows
+            self._agent_table.refresh()
+
+
+        @ui.refreshable_method
+        def _agent_table(self):
+            ui.table(columns=_USAGE_TABLE_COLUMNS, rows=self._rows).classes("w-full")
+
+
+    class _AgentCostLabel:
+
+        __id_counter: int = 0
+
+        def __init__(self, token_usage_page: "TokenUsagePage"):
+            self.text: str = "Gesamtkosten aller Aufrufe: 0,00000000 €"
+            self._id = TokenUsagePage._AgentCostLabel.__id_counter
+            TokenUsagePage._AgentCostLabel.__id_counter += 1
+            ui.label(self.text).classes("text-h6").bind_visibility(token_usage_page, f"agent_cost_text_{self._id}")
 
 
     class _AgentChart:
@@ -236,11 +251,9 @@ class TokenUsagePage(pages.Page, Mapping[str, Any]):
 
         __id_counter: int = 0
 
-        _id: int
-        visible: bool
-
         def __init__(self, token_usage_page: "TokenUsagePage") -> None:
-            self._id = TokenUsagePage._AgentEmptyLabel.__id_counter
+            self._id: int = TokenUsagePage._AgentEmptyLabel.__id_counter
+            self.visible: bool
             TokenUsagePage._AgentEmptyLabel.__id_counter += 1
             ui.label("Keine Aufrufe im gewählten Zeitraum.").bind_visibility(token_usage_page, f"agent_empty_visible_{self._id}")
 
@@ -267,13 +280,13 @@ class TokenUsagePage(pages.Page, Mapping[str, Any]):
         self._overview_chart.refresh()
         self._overview_empty_visible = not any(overview_totals.values())
         overview_usage = self._load_usage_by_model(start_date, end_date)
-        self._overview_cost_label.text = self._format_total_cost(
+        self._overview_cost_label_text = self._format_total_cost(
             overview_usage, "Gesamtkosten aller Agenten"
         )
-        self._overview_table.rows = self._format_usage_rows(
+        self._overview_table_rows = self._format_usage_rows(
             overview_usage
         )
-        self._overview_table.update()
+        self._overview_table.refresh()
 
         for agent_chart, agent_empty_label, agent_table, agent_cost_label in zip(
             self._agent_charts, self._agent_empty_labels, self._agent_tables, self._agent_cost_labels
@@ -284,11 +297,25 @@ class TokenUsagePage(pages.Page, Mapping[str, Any]):
             agent_usage = self._load_usage_by_model(
                 start_date, end_date, agent_chart.agent_name
             )
-            agent_cost_label.text = self._format_total_cost(
-                agent_usage, "Gesamtkosten aller Aufrufe"
-            )
-            agent_table.rows = self._format_usage_rows(agent_usage)
-            agent_table.update()
+            agent_cost_label.text = self._format_total_cost(agent_usage, "Gesamtkosten aller Aufrufe")
+            agent_table.refresh(self._format_usage_rows(agent_usage))
+
+
+    def _load_agent_names(self) -> list[str]:
+            if not TOKEN_TRACKER_DB.is_file():
+                return []
+    
+            with closing(sqlite3.connect(TOKEN_TRACKER_DB)) as connection:
+                table_exists = connection.execute(
+                    "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'ai_calls'"
+                ).fetchone()
+                if table_exists is None:
+                    return []
+                rows = connection.execute(
+                    "SELECT DISTINCT agent_name FROM ai_calls ORDER BY agent_name"
+                ).fetchall()
+            return [row[0] for row in rows]
+    
 
     @staticmethod
     def _estimate_cost_eur(model_name: str, input_tokens: int, output_tokens: int) -> Decimal | None:
@@ -328,7 +355,7 @@ class TokenUsagePage(pages.Page, Mapping[str, Any]):
     def _format_usage_rows(
         usage: list[tuple[str, str, int, int, int]],
     ) -> list[dict[str, Any]]:
-        rows = []
+        rows: list[dict[str, Any]] = []
         for agent_name, model_name, input_tokens, output_tokens, total_tokens in usage:
             total_cost = TokenUsagePage._estimate_cost_eur(
                 model_name, input_tokens, output_tokens
@@ -440,14 +467,16 @@ class TokenUsagePage(pages.Page, Mapping[str, Any]):
             return self._end_date
         elif key == "agent_names":
             return self._agent_names
-        elif key == "overview_empty_visible":
-            return self._overview_empty_visible
         elif key.startswith("agent_empty_visible_"):
             try:
                 index = int(key.split("_")[-1])
                 return self._agent_empty_labels[index].visible
             except (ValueError, IndexError):
                 raise KeyError(f"{key} not found in TokenUsagePage.")
+        elif key == "overview_empty_visible":
+            return self._overview_empty_visible
+        elif key == "overview_cost_label_text":
+            return self._overview_cost_label_text
         else:
             raise KeyError(f"{key} not found in TokenUsagePage.")
 
@@ -457,6 +486,7 @@ class TokenUsagePage(pages.Page, Mapping[str, Any]):
         yield "end_date"
         yield "agent_names"
         yield "overview_empty_visible"
+        yield "overview_cost_label_text"
 
     def __len__(self) -> int:
-        return 4
+        return 5
