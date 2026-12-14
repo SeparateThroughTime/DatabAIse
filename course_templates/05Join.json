@@ -5,7 +5,7 @@
       "text": false
     },
     {
-      "sql_query": "SELECT [Tabelle1].[Spalte1], [Tabelle2].[Spalte2] FROM [Tabelle1] INNER JOIN [Tabelle2] ON [Tabelle1].[FremdschluesselZuTabelle2] = [Tabelle2].[Primaerschluessel];",
+      "sql_query": "SELECT [Tabelle1].[Spalte1], [Tabelle2].[Spalte2] FROM [Tabelle1] LEFT JOIN [Tabelle2] ON [Tabelle1].[FremdschluesselZuTabelle2] = [Tabelle2].[Primaerschluessel];",
       "text": false
     },
     {
@@ -21,7 +21,7 @@
       "text": false
     },
     {
-      "sql_query": "SELECT [Tabelle2].[Spalte1], [Tabelle2].[Spalte2] FROM [Tabelle2] LEFT JOIN [Tabelle1] ON [Tabelle1].[FremdschluesselZuTabelle2] = [Tabelle2].[Primaerschluessel] WHERE [Tabelle1].[Primaerschluessel] IS NULL;",
+      "sql_query": "SELECT [Tabelle1].[Spalte1], [Tabelle2].[Spalte1] FROM [Tabelle1] LEFT JOIN [Relationstabelle] ON [Relationstabelle].[FremdschluesselZuTabelle1] = [Tabelle1].[Primaerschluessel] LEFT JOIN [Tabelle2] ON [Relationstabelle].[FremdschluesselZuTabelle2] = [Tabelle2].[Primaerschluessel] WHERE [Relationstabelle].[FremdschluesselZuTabelle1] IS NULL;",
       "text": true
     },
     {
@@ -33,19 +33,19 @@
       "text": false
     },
     {
-      "sql_query": "SELECT [Tabelle1].[Spalte1], [Tabelle2].[Spalte2] FROM [Tabelle1] JOIN [Tabelle2] ON [Tabelle1].[FremdschluesselZuTabelle2] = [Tabelle2].[Primaerschluessel] WHERE [Tabelle1].[Zahlenspalte] > [Int];",
+      "sql_query": "SELECT [Tabelle1].[Spalte1], [Tabelle2].[Spalte2] FROM [Tabelle1] JOIN [Relationstabelle] ON [Relationstabelle].[FremdschluesselZuTabelle1] = [Tabelle1].[Primaerschluessel] JOIN [Tabelle2] ON [Relationstabelle].[FremdschluesselZuTabelle2] = [Tabelle2].[Primaerschluessel] WHERE [Tabelle1].[Zahlenspalte] > [Int];",
       "text": true
     },
     {
-      "sql_query": "SELECT [Tabelle1].[Spalte1], [Tabelle2].[Spalte2] FROM [Tabelle1] LEFT JOIN [Tabelle2] ON [Tabelle1].[FremdschluesselZuTabelle2] = [Tabelle2].[Primaerschluessel] WHERE [Tabelle2].[Primaerschluessel] IS NULL;",
+      "sql_query": "SELECT [Tabelle1].[Spalte1], [Tabelle2].[Spalte2] FROM [Tabelle1] LEFT JOIN [Relationstabelle] ON [Relationstabelle].[FremdschluesselZuTabelle1] = [Tabelle1].[Primaerschluessel] LEFT JOIN [Tabelle2] ON [Relationstabelle].[FremdschluesselZuTabelle2] = [Tabelle2].[Primaerschluessel] WHERE [Relationstabelle].[FremdschluesselZuTabelle2] IS NULL;",
       "text": true
     },
     {
-      "sql_query": "SELECT [Tabelle1].[Spalte1], [Tabelle2].[Spalte2] FROM [Tabelle1] JOIN [Tabelle2] ON [Tabelle1].[FremdschluesselZuTabelle2] = [Tabelle2].[Primaerschluessel] ORDER BY [Tabelle2].[Spalte2] DESC;",
+      "sql_query": "SELECT [Tabelle1].[Spalte1], [Tabelle2].[Spalte2] FROM [Tabelle1] JOIN [Relationstabelle] ON [Relationstabelle].[FremdschluesselZuTabelle1] = [Tabelle1].[Primaerschluessel] JOIN [Tabelle2] ON [Relationstabelle].[FremdschluesselZuTabelle2] = [Tabelle2].[Primaerschluessel] ORDER BY [Tabelle2].[Spalte2] DESC;",
       "text": true
     },
     {
-      "sql_query": "SELECT [Tabelle1].[Spalte1] AS [NeuerName1], [Tabelle2].[Spalte1] AS [NeuerName2] FROM [Tabelle1] JOIN [Tabelle2] ON [Tabelle1].[FremdschluesselZuTabelle2] = [Tabelle2].[Primaerschluessel];",
+      "sql_query": "SELECT [Tabelle1].[Spalte1] AS [NeuerName1], [Tabelle2].[Spalte1] AS [NeuerName2] FROM [Tabelle1] JOIN [Relationstabelle] ON [Relationstabelle].[FremdschluesselZuTabelle1] = [Tabelle1].[Primaerschluessel] JOIN [Tabelle2] ON [Relationstabelle].[FremdschluesselZuTabelle2] = [Tabelle2].[Primaerschluessel];",
       "text": true
     },
     {
@@ -53,11 +53,11 @@
       "text": true
     },
     {
-      "sql_query": "SELECT [Tabelle1].[Spalte1], [Tabelle2].[Spalte1], [Tabelle3].[Spalte1] FROM [Tabelle1] JOIN [Tabelle2] ON [Tabelle1].[FremdschluesselZuTabelle2] = [Tabelle2].[Primaerschluessel] JOIN [Tabelle3] ON [Tabelle2].[FremdschluesselZuTabelle3] = [Tabelle3].[Primaerschluessel];",
+      "sql_query": "SELECT [Tabelle1].[Spalte1], [Tabelle2].[Spalte1] FROM [Tabelle1] JOIN [Relationstabelle] ON [Relationstabelle].[FremdschluesselZuTabelle1] = [Tabelle1].[Primaerschluessel] JOIN [Tabelle2] ON [Relationstabelle].[FremdschluesselZuTabelle2] = [Tabelle2].[Primaerschluessel];",
       "text": true
     },
     {
-      "sql_query": "SELECT COUNT([Tabelle1].[Primaerschluessel]), [Tabelle2].[Spalte2] FROM [Tabelle1] JOIN [Tabelle2] ON [Tabelle1].[FremdschluesselZuTabelle2] = [Tabelle2].[Primaerschluessel] GROUP BY [Tabelle2].[Spalte2];",
+      "sql_query": "SELECT COUNT([Tabelle1].[Primaerschluessel]), [Tabelle2].[Spalte2] FROM [Tabelle1] JOIN [Relationstabelle] ON [Relationstabelle].[FremdschluesselZuTabelle1] = [Tabelle1].[Primaerschluessel] JOIN [Tabelle2] ON [Relationstabelle].[FremdschluesselZuTabelle2] = [Tabelle2].[Primaerschluessel] GROUP BY [Tabelle2].[Spalte2];",
       "text": true
     }
   ]

@@ -37,6 +37,10 @@ MAX_TABLES: int = 10
 
 MAX_ATTRIBUTES: int = 5
 
+_COMPLEX_MODEL = "gpt-6-luna"
+_STRUCTURED_MODEL = "gpt-5.4-mini"
+_SIMPLE_MODEL = "gpt-6-luna"
+
 
 async def _run_agent(agent: Agent[object], prompt: str) -> RunResult:
     """Run an agent and persist its aggregate token usage."""
@@ -97,20 +101,29 @@ def _record_token_usage(
 
 _course_create_sample_solutions_agent = Agent(
     name="sample solution generator",
-    instructions="""You are transforming abstract SQL queries to concrete SQL queries for a specific database.
-                 The abstract queries contain instructions inside of square brackets.
-                 You have to analyze the database and replace the instructions with whatever is asked for.
-                 Example-statement: 'SELECT [Spalte1], [Spalte2] FROM [Tabelle1];'
-                 Example of your modification: 'SELECT benutzername, level FROM spieler;'
-                 You must not add any other additions to the queries.
-                 Executing the SQL query must return at least 1 entry.
-                 If the query contains ordering it must return at least 3 entries.
-                 The SQL query must not return the same result as an reduction of it.
-                 For this you have to check for example if a query which is filtering orphaned records actually relates
-                 to a dataset with existing orphaned records.
-                 The input of the abstract SQL queries contain a 'text' boolean
-                 which must be kept for the output.""",
-    model="gpt-6-luna",
+    instructions="""Create concrete SQL sample solutions for the provided database.
+                 Replace every instruction in square brackets with a valid table name, attribute name, output
+                 expression, condition, or SQL clause from the supplied database. Do not invent tables or
+                 attributes, add unrelated query features, or change the abstract query's intent.
+                 Preserve every exercise's 'text' value and the original order of 'exercise_solutions'.
+                 When replacing a join template that contains exactly two tables, join entity tables only:
+                 never use a relation table or junction table as either of the two joined tables. Use a relation
+                 table only when the abstract template explicitly requires a path that connects two entity tables
+                 through it, resulting in two joins and three table references. For recursive joins, the two
+                 table references may be two aliases of the same entity table.
+                 Treat the complete solution sequence as a whole and make adjacent exercises clearly distinct.
+                 Before selecting concrete names for a query, compare it with the previous and next solutions.
+                 Avoid two neighboring queries that use the same FROM/JOIN backbone and differ only by one selected
+                 attribute or one output alias. When a template would otherwise create this near-duplicate, vary
+                 the chosen tables or attributes, add or replace a meaningful WHERE, ORDER BY, GROUP BY, DISTINCT,
+                 JOIN type, or aggregation, or use a different join relationship, provided the abstract template
+                 remains unchanged. Never sacrifice the template's query concept for this variety.
+                 Generate only valid SQL for the supplied schema. Check the supplied data before writing filtering,
+                 orphaned-record, or unreferenced-record queries: each query must produce at least one row, and
+                 every query with ordering must produce at least three rows.
+                 Do not make a query with equivalent result to a reduced query by omitting a required condition or attribute.
+                 Return no prose or explanation.""",
+    model=_COMPLEX_MODEL,
     model_settings=ModelSettings(
         reasoning=Reasoning(
             context="current_turn",
@@ -141,10 +154,11 @@ async def course_create_sample_solutions(database: DatabaseStructure3, course_te
 
 _course_create_story_agent = Agent(
     name="story generator",
-    instructions="""You get a database to a specific topic which is used for learning purpose.
-                 Your task is to generate a motivating underlying story line for the database.
-                 The story must be in german language and should not exceed 100 words.""",
-    model="gpt-6-luna",
+    instructions="""Write a motivating learning scenario for the supplied database topic.
+                 Use only the topic and table context that are present in the input.
+                 Return exactly one coherent German story of 50 to 100 words.
+                 Do not mention SQL, list technical schema names, add a title, or add commentary.""",
+    model=_SIMPLE_MODEL,
     model_settings=ModelSettings(
         reasoning=Reasoning(
             context="current_turn",
@@ -157,24 +171,24 @@ _course_create_story_agent = Agent(
 
 _course_create_exercise_agent = Agent(
     name="exercise generator",
-    instructions="""You are creating exercises for students learning SQL.
-                 You get a background story for the database and 
-                 a list of SQL queries which are the solutions for the exercises you have to generate.
-                 For SQL queries where the 'text' variable is false the exercise should simply ask for a query by
-                 describing the desired result with the tables and attributes.
-                 For SQL queries where the 'text' variable is true the exercise should not use explicitly the names of 
-                 tables and attributes but give a description a non-technical person would give and a fictive reason for
-                 why the SQL query is to be done.
-                 If a selected expression uses AS to rename its result column, state the exact output column name
-                 required by the exercise and preserve that alias exactly. This is the result heading, not the name
-                 of a source-table attribute. Do not treat aliases for tables or subqueries as output column names.
-                 The exercises must be in german language.
-                 All names of tables, attributes, and required output columns should be in single quotation marks.""",
-    model="gpt-6-luna",
+    instructions="""Generate one German SQL exercise for each concrete solution, preserving the solution order.
+                 The 'story' is background context only; use it for motivation and never repeat it wholesale.
+                 Compare neighboring exercises as a sequence and give adjacent tasks visibly different learning
+                 goals. Do not present a follow-up task as merely selecting or replacing one column unless the
+                 concrete SQL structure is also meaningfully different. Vary the task's framing, requested result,
+                 and motivating situation; only vary names or labels when the SQL concept itself requires it.
+                 For 'text=false', give a precise technical task that names the required tables and attributes.
+                 For 'text=true', describe the task in ordinary language without explicit table or attribute names and give
+                 a realistic reason for the requested data. The underlying SQL solution must remain possible.
+                 If a SELECT expression uses AS, require the exact alias as the result heading and never confuse
+                 aliases with source attributes or table aliases.
+                 Put every table name, attribute name, and required output column name in single quotation marks.
+                 Generate only 'story' and 'exercises'; do not return solutions or explanations.""",
+    model=_COMPLEX_MODEL,
     model_settings=ModelSettings(
         reasoning=Reasoning(
             context="current_turn",
-            effort="high"
+            effort="medium"
         )
     ),
     output_type=Course
@@ -201,19 +215,17 @@ async def course_create_exercise(sample_solutions: CourseTemplate, database: Dat
 # TODO: Check if conditions are fulfilled.
 _db_create_tables_agent = Agent(
     name="table generator",
-    instructions="""Generate table names for a database to a given topic. 
-                 You get a maximum of tables to generate. 
-                 Do not use this value as an orientation but decide independently how many tables are necessary to
-                 fulfill the following conditions and generate a solution with as few tables as possible:
-                 1. It must be reasonable to have at least 5 1-to-many relations, 3
-                 many-to-many relation and 2 recursive relation between the tables.
-                 2. The generated tables must not be junction tables, even if they do not sound like ones at first glance.
-                 3. All data must be german or be loanwords for german language.""",
-    model="gpt-6-luna",
+    instructions="""Generate the fewest sensible entity tables for the supplied topic and respect the given
+                 maximum only as a hard limit, not as a target. The final schema must support at least three
+                 reasonable 1-to-many relations, three many-to-many relations, and two recursive relations.
+                 Do not generate junction, logging, audit, or implementation-only tables as entities.
+                 Use unique, SQL-friendly German table names or established German loanwords.
+                 Preserve the supplied topic in the 'topic' field and return no explanation.""",
+    model=_STRUCTURED_MODEL,
     model_settings=ModelSettings(
         reasoning=Reasoning(
             context="current_turn",
-            effort="high"
+            effort="medium"
         )
     ),
     output_type=DatabaseStructure0
@@ -243,19 +255,18 @@ async def db_create_tables(topic: str, max_tables: int = MAX_TABLES) -> Database
 # TODO: Compare conditions with exercises and add missing conditions.
 _db_create_attributes_agent = Agent(
     name="attribute generator",
-    instructions="""Generate attribute names for the tables of a database.
-                 Primary keys will be incremental integer which must not be any of your suggestions.
-                 The suggested attributes must not be secondary keys neither.
-                 There has to be at least one table with two attributes with type Integer,
-                 one table with two attributes with type Varchar and
-                 one table with one attribute with type Integer and one attribute with type Varchar.
-                 The output should only include the name of the attribute and not the type.
-                 All data must be german or be loanwords for german language and follow SQL naming conventions.""",
-    model="gpt-6-luna",
+    instructions="""Generate up to the requested number of meaningful, non-key attributes for every supplied table.
+                 Preserve topic and table names exactly and use one and only one 'Table1' entry per supplied table.
+                 Never suggest primary, foreign, secondary, or other relation columns; primary keys are added later.
+                 Across the schema, include at least one table with two integer-candidate attributes, one table with
+                 two VARCHAR-candidate attributes, and one table with one integer-candidate and one VARCHAR-candidate.
+                 Output only attribute names, in German or as established loanwords, using lowercase SQL-style names
+                 with underscores instead of spaces. Return no types or explanations.""",
+    model=_STRUCTURED_MODEL,
     model_settings=ModelSettings(
         reasoning=Reasoning(
             context="current_turn",
-            effort="xhigh"
+            effort="medium"
         )
     ),
     output_type=DatabaseStructure1
@@ -283,11 +294,13 @@ async def db_create_attributes(database: DatabaseStructure0, max_attributes: int
 
 _db_create_attribute_types_agent = Agent(
     name="attribute type generator",
-    instructions="""Generate attribute types for an unfinished database.
-                 You are only allowed to use following types: VARCHAR, BOOL, INT, DEC, DATE, DATETIME, TIME and YEAR.
-                 The x and y values in the attributes are for the parameters of the type.
-                 For example an attribute of type DEC(4, 2) has type=DEC, x=4 and y=2.""",
-    model="gpt-6-luna",
+    instructions="""Assign one appropriate type to every existing attribute and preserve topic, table names,
+                 attribute names, primary-key flags, and foreign-key flags exactly.
+                 Use only VARCHAR, TEXT, BOOL, INT, DEC, DATE, DATETIME, TIME, or YEAR.
+                 Set x and y only for DEC where x is total digits and y is decimal places; otherwise set them to null.
+                 Suitable lengths are required for VARCHAR: set x to the intended character length and y to null.
+                 Do not add or remove tables or attributes. Return no prose.""",
+    model=_SIMPLE_MODEL,
     model_settings=ModelSettings(
         reasoning=Reasoning(
             context="current_turn",
@@ -300,10 +313,12 @@ _db_create_attribute_types_agent = Agent(
 
 _db_create_primary_keys_agent = Agent(
     name="primary key generator",
-    instructions="""Generate primary keys for every table of an unfinished database.
-                 The keys should be IDs with sql naming convention.
-                 All data must be german or be loanwords for german language.""",
-    model="gpt-6-luna",
+    instructions="""Add exactly one primary key to every supplied table and preserve all existing structure.
+                 Use an incremental integer ID name in German or as an established loanword, such as 'id' or
+                 '<entity>_id'. Set primary_key=true for the new key and keep every existing primary_key false.
+                 Do not add foreign-key flags or relation references. Do not rename or remove existing attributes.
+                 Return no prose.""",
+    model=_SIMPLE_MODEL,
     model_settings=ModelSettings(
         reasoning=Reasoning(
             context="current_turn",
@@ -316,17 +331,16 @@ _db_create_primary_keys_agent = Agent(
 
 _db_create_relations_agent = Agent(
     name="relation generator",
-    instructions="""Generate relations for the tables of an unfinished database.
-                 The relations should be reasonable.
-                 But More important are the following conditions:
-                 There has to be at least three many-to-many relations, four 1-to-many relations and two recursive relations.
-                 You are not allowed to add any table to the database except relation-tables.
-                 1-to-many relations are implemented with foreign keys.
-                 many-to-many relations are implemented with a relation-tables which need a composite primary key.
-                 This is represented with two IDs of type "INT PRIMARY KEY"
-                 All data must be german or be loanwords for german language.
-                 """,
-    model="gpt-6-luna",
+    instructions="""Complete the supplied schema with sensible referential relationships.
+                 Preserve every topic, table, attribute, type, and existing primary key exactly.
+                 Implement at least three 1-to-many relations, three many-to-many relations, and two recursive
+                 relations. Implement 1-to-many links as foreign-key attributes on the dependent table.
+                 Implement many-to-many links only with new relation tables containing exactly two foreign-key,
+                 composite-primary-key attributes of type INT. Add no entity tables.
+                 Every foreign-key reference must name an existing table and its existing primary-key attribute.
+                 Recursive relations must reference the same table and use distinct source and target attribute names.
+                 Use German names or established loanwords and return no prose.""",
+    model=_COMPLEX_MODEL,
     model_settings=ModelSettings(
         reasoning=Reasoning(
             context="current_turn",
@@ -359,19 +373,18 @@ async def db_finalize_structure(database: DatabaseStructure1) -> DatabaseStructu
 
 _db_fill_agent = Agent(
     name="database filler",
-    instructions=f"""Fill an empty database with authentic data.
-                 The database should have 300 entries total.
-                 The ratio of entries for each table should comply with the ratio in a real database.
-                 The database should contain {ORPHANED_MIN} to {ORPHANED_MAX} orphaned records in a 
-                 one-to-many relation and a many-to-many relation each.
-                 The database should contain {UNREFERENCED_MIN} to {UNREFERRED_MAX} unreferenced records 
-                 in a one-to-many relation and a many-to-many relation each.
-                 All data must be german or be loanwords for german language.
-                 Where the data includes people, represent a varied mix of genders and minority backgrounds rather
-                 than defaulting to majority groups. Use existing fields and contextually appropriate names or details;
-                 do not add columns. Avoid stereotypes or linking identities to negative traits, and do not infer
-                 sensitive personal traits from names.""",
-    model="gpt-6-luna",
+    instructions=f"""Fill every existing table with authentic, internally consistent German data.
+                 Keep exactly 300 data entries across the whole database, with realistic table-row ratios.
+                 Preserve topic, table names, attributes, types, primary keys, foreign keys, and attribute order.
+                 Put exactly one string value in data_points for every attribute, in attribute order.
+                 Use valid primary-key values and type-compatible values. Generate orphaned records only by
+                 intentionally using foreign-key values absent from the referenced table.
+                 Include {ORPHANED_MIN}-{ORPHANED_MAX} orphaned records in 1-to-many relations and the same
+                 range in many-to-many relations. Include {UNREFERENCED_MIN}-{UNREFERRED_MAX} unreferenced records
+                 in 1-to-many relations and the same range in many-to-many relations.
+                 Do not invent columns, tables, or explanations. For people, use varied contextual names and
+                 backgrounds without stereotypes or inferred sensitive traits.""",
+    model=_COMPLEX_MODEL,
     model_settings=ModelSettings(
         reasoning=Reasoning(
             context="current_turn",

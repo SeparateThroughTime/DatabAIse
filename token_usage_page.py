@@ -16,6 +16,7 @@ TOKEN_TRACKER_DB = Path("token_tracker.db")
 UNKNOWN_MODEL = "Unbekannt (ältere Aufzeichnung)"
 MODEL_PRICING_USD_PER_MILLION = {
     "gpt-6-luna": (Decimal("0.10"), Decimal("0.50")),
+    "gpt-5.4-mini": (Decimal("0.75"), Decimal("4.50")),
 }
 USD_PER_EUR = Decimal("1.0865")
 EXCHANGE_RATE_DATE = "07.12.2026"

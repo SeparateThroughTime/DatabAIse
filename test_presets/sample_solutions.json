@@ -1,0 +1,19 @@
+{
+  "exercise_solutions": [
+    {"sql_query": "SELECT titel FROM buch;", "text": false},
+    {"sql_query": "SELECT titel, seitenzahl FROM buch;", "text": true},
+    {"sql_query": "SELECT titel, seitenzahl, erscheinungsjahr FROM buch;", "text": true},
+    {"sql_query": "SELECT DISTINCT titel FROM buch;", "text": true},
+    {"sql_query": "SELECT titel AS Titel FROM buch;", "text": false},
+    {"sql_query": "SELECT titel FROM buch WHERE titel = 'Roman';", "text": true},
+    {"sql_query": "SELECT titel FROM buch WHERE seitenzahl > 200;", "text": true},
+    {"sql_query": "SELECT titel FROM buch WHERE seitenzahl BETWEEN 100 AND 500;", "text": false},
+    {"sql_query": "SELECT titel FROM buch WHERE titel LIKE 'Roman%';", "text": true},
+    {"sql_query": "SELECT titel FROM buch WHERE seitenzahl IS NOT NULL;", "text": true},
+    {"sql_query": "SELECT titel FROM buch ORDER BY titel ASC;", "text": false},
+    {"sql_query": "SELECT titel FROM buch ORDER BY titel DESC;", "text": true},
+    {"sql_query": "SELECT COUNT(titel) FROM buch;", "text": true},
+    {"sql_query": "SELECT titel, COUNT(*) FROM buch GROUP BY titel;", "text": false},
+    {"sql_query": "SELECT titel FROM buch JOIN autor ON buch.buch_id = buch_autor.buch_id;", "text": true}
+  ]
+}
