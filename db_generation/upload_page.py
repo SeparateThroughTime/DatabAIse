@@ -88,17 +88,17 @@ class UploadPage(pages.Page, MutableMapping[str, Any]):
             case "err_label_visible":
                 return self._err_label_visible
             case _:
-                raise KeyError(f"{key} not found in TokenUsagePage.")
+                raise KeyError(f"{key} not found in UploadPage.")
     
     
     def __setitem__(self, key: str, value: object) -> None:
         match key:
             case _:
-                raise KeyError(f"{key} not found in TokenUsagePage.")
+                raise KeyError(f"{key} not found in UploadPage.")
 
 
     def __delitem__(self, key: str):
-        raise RuntimeError("CoursePage cannot delete items in mapping!")
+        raise RuntimeError("UploadPage cannot delete items in mapping!")
 
 
     def __iter__(self):

@@ -7,7 +7,7 @@ from nicegui import Client, app, events, ui
 import pages
 
 
-class ChooseTopicPage(pages.Page, MutableMapping):
+class ChooseTopicPage(pages.Page, MutableMapping[str, Any]):
 
     def __init__(self, control_group: bool = False, client: Client | None = None):
         self._topic_input_value: str = ""
@@ -63,7 +63,7 @@ class ChooseTopicPage(pages.Page, MutableMapping):
     def __getitem__(self, key: str) -> Any:
         match key:
             case _:
-                raise KeyError(f"{key} not found in TokenUsagePage.")
+                raise KeyError(f"{key} not found in ChooseTopicPage.")
 
 
     def __setitem__(self, key: str, value: object) -> None:
@@ -74,11 +74,11 @@ class ChooseTopicPage(pages.Page, MutableMapping):
                 else:
                     raise(TypeError(f"'{key}' has to be of type '{type(self._topic_input_value)}'."))
             case _:
-                raise KeyError(f"{key} not found in TokenUsagePage.")
+                raise KeyError(f"{key} not found in ChooseTopicPage.")
 
 
     def __delitem__(self, key: str):
-        raise RuntimeError("CoursePage cannot delete items in mapping!")
+        raise RuntimeError("ChooseTopicPage cannot delete items in mapping!")
 
 
     def __iter__(self):

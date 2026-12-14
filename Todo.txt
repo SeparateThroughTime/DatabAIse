@@ -6,6 +6,7 @@
     - fokus auf Thema behalten
 - Token analyse
 - Shortcuts
+- Admin Panel and Page for databases.db
 
 - Attribute durchklicken?
 - Zu viele Tabellen -> max. 10

@@ -536,7 +536,7 @@ class CoursePage(pages.Page, MutableMapping[str, object]):
                 else:
                     raise(TypeError(f"'{key}' has to be of type '{type(self._exercise_pointer)}'."))
             case _:
-                raise KeyError(f"{key} not found in TokenUsagePage.")
+                raise KeyError(f"{key} not found in CoursePage.")
 
 
     def __delitem__(self, key: str):

@@ -1,7 +1,7 @@
 """Page for exploring recorded AI token usage."""
 
 import sqlite3
-from collections.abc import Mapping
+from collections.abc import MutableMapping
 from contextlib import closing
 from datetime import date, timedelta
 from decimal import Decimal
@@ -32,15 +32,15 @@ _USAGE_TABLE_COLUMNS = [
 ]
 
 
-class TokenUsagePage(pages.Page, Mapping[str, Any]):
+class TokenUsagePage(pages.Page, MutableMapping[str, Any]):
     """Display token usage totals, models, estimated costs, and cumulative usage per agent."""
 
     def __init__(self, control_group: bool = False, client: Client | None = None):
 
         self.__overview_options: dict[str, Any] = {}
 
-        self._start_date: str
-        self._end_date: str
+        self._start_date: str = (date.today() - timedelta(days=29)).isoformat()
+        self._end_date: str = date.today().isoformat()
         self._overview_empty_visible: bool = False
         self._overview_cost_label_text: str = ""
         self._overview_table_rows: list[dict[str, Any]] = [{}]
@@ -85,19 +85,16 @@ class TokenUsagePage(pages.Page, Mapping[str, Any]):
     @override
     def get_page(self) -> None:
         self._agent_names = self._load_agent_names()
-        today = date.today()
 
         with pages.MainCard(), ui.column().classes("w-full"):
             ui.markdown("KI-Nutzung")
             ui.label("Zeitraum für alle Tabs").classes("text-h6")
             with ui.row().classes("w-full items-end gap-4"):
-                ui.input(label="Von", 
-                         value=(today - timedelta(days=29)).isoformat()
-                ).props('type="date"').bind_value(self, "_start_date")
-                ui.input(
-                    label="Bis",
-                    value=today.isoformat(),
-                ).props('type="date"').bind_value(self, "_end_date")
+                ui.date_input(label="Zeitraum", range_input=True).bind_value(
+                    self, "date", 
+                    forward=lambda x: [x.split(' - ')[0], x.split(' - ')[1]] if isinstance(x, str) and ' - ' in x 
+                        else [x] if isinstance(x, str) else  None,
+                    backward=lambda x: x[0] if x and x[1] is None else f"{x[0]} - {x[1]}" if x else None)
                 ui.button("Anwenden", on_click=self._apply_window)
             ui.label(
                 "Kosten sind Schätzungen nach dem OpenAI-Standardpreis pro 1 Mio. Token "
@@ -121,7 +118,7 @@ class TokenUsagePage(pages.Page, Mapping[str, Any]):
 
             with ui.tab_panels(tabs, value="overview").classes("w-full"):
                 with ui.tab_panel("overview"):
-                    ui.label("Keine Aufrufe im gewählten Zeitraum.").bind_visibility(self, "overview_empty_visible")
+                    ui.label("Keine Aufrufe im gewählten Zeitraum.").bind_visibility_from(self, "overview_empty_visible")
                     self._overview_cost_label = ui.label("Gesamtkosten aller Agenten: 0,00000000 €").classes("text-h6"
                         ).bind_text_from(self, "overview_cost_label_text")
                     self._overview_chart()
@@ -172,7 +169,7 @@ class TokenUsagePage(pages.Page, Mapping[str, Any]):
             self.text: str = "Gesamtkosten aller Aufrufe: 0,00000000 €"
             self._id = TokenUsagePage._AgentCostLabel.__id_counter
             TokenUsagePage._AgentCostLabel.__id_counter += 1
-            ui.label(self.text).classes("text-h6").bind_visibility(token_usage_page, f"agent_cost_text_{self._id}")
+            ui.label(self.text).classes("text-h6").bind_visibility_from(token_usage_page, f"agent_cost_text_{self._id}")
 
 
     class _AgentChart:
@@ -254,7 +251,7 @@ class TokenUsagePage(pages.Page, Mapping[str, Any]):
             self._id: int = TokenUsagePage._AgentEmptyLabel.__id_counter
             self.visible: bool
             TokenUsagePage._AgentEmptyLabel.__id_counter += 1
-            ui.label("Keine Aufrufe im gewählten Zeitraum.").bind_visibility(token_usage_page, f"agent_empty_visible_{self._id}")
+            ui.label("Keine Aufrufe im gewählten Zeitraum.").bind_visibility_from(token_usage_page, f"agent_empty_visible_{self._id}")
 
 
     def _apply_window(self) -> None:
@@ -460,12 +457,8 @@ class TokenUsagePage(pages.Page, Mapping[str, Any]):
 
 
     def __getitem__(self, key: str) -> Any:
-        if key == "start_date":
-            return self._start_date
-        elif key == "end_date":
-            return self._end_date
-        elif key == "agent_names":
-            return self._agent_names
+        if key == "date":
+            return [self._start_date, self._end_date]
         elif key.startswith("agent_empty_visible_"):
             try:
                 index = int(key.split("_")[-1])
@@ -476,13 +469,36 @@ class TokenUsagePage(pages.Page, Mapping[str, Any]):
             return self._overview_empty_visible
         elif key == "overview_cost_label_text":
             return self._overview_cost_label_text
+        elif key.startswith("agent_cost_text_"):
+            try:
+                index = int(key.split("_")[-1])
+                return self._agent_cost_labels[index].text
+            except (ValueError, IndexError):
+                raise KeyError(f"{key} not found in TokenUsagePage.")
         else:
             raise KeyError(f"{key} not found in TokenUsagePage.")
 
 
+    def __setitem__(self, key: str, value: object) -> None:
+            match key:
+                case "date":
+                    if value is None:
+                        return
+                    if isinstance(value, type([self._start_date, self._end_date])):
+                        self._start_date, self._end_date = value
+                    else:
+                        print(value)
+                        raise(TypeError(f"'{key}' has to be of type '{type([self._start_date, self._end_date])}'."))
+                case _:
+                    raise KeyError(f"{key} not found in TokenUsagePage.")
+
+
+    def __delitem__(self, key: str):
+            raise RuntimeError("TokenUsagePage cannot delete items in mapping!")
+
+
     def __iter__(self):
-        yield "start_date"
-        yield "end_date"
+        yield "date"
         yield "agent_names"
         yield "overview_empty_visible"
         yield "overview_cost_label_text"
