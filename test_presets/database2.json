@@ -1,0 +1,62 @@
+{
+  "topic": "Bibliothek",
+  "tables": [
+    {
+      "name": "buch",
+      "attributes": [
+        {"name": "buch_id", "type": "INT", "primary_key": true},
+        {"name": "titel", "type": "VARCHAR", "x": 100},
+        {"name": "isbn", "type": "VARCHAR", "x": 17},
+        {"name": "seitenzahl", "type": "INT"},
+        {"name": "erscheinungsjahr", "type": "YEAR"}
+      ]
+    },
+    {
+      "name": "leser",
+      "attributes": [
+        {"name": "leser_id", "type": "INT", "primary_key": true},
+        {"name": "name", "type": "VARCHAR", "x": 100},
+        {"name": "email", "type": "VARCHAR", "x": 150},
+        {"name": "mitglied_seit", "type": "DATE"},
+        {"name": "geburtsdatum", "type": "DATE"}
+      ]
+    },
+    {
+      "name": "ausleihe",
+      "attributes": [
+        {"name": "ausleihe_id", "type": "INT", "primary_key": true},
+        {"name": "buch_id", "type": "INT", "foreign_key": true, "foreign_ref_table_name": "buch", "foreign_ref_attribute_name": "buch_id"},
+        {"name": "leser_id", "type": "INT", "foreign_key": true, "foreign_ref_table_name": "leser", "foreign_ref_attribute_name": "leser_id"},
+        {"name": "ausleihdatum", "type": "DATE"},
+        {"name": "rueckgabedatum", "type": "DATE"}
+      ]
+    },
+    {
+      "name": "autor",
+      "attributes": [
+        {"name": "autor_id", "type": "INT", "primary_key": true},
+        {"name": "vorname", "type": "VARCHAR", "x": 50},
+        {"name": "nachname", "type": "VARCHAR", "x": 50},
+        {"name": "geburtsdatum", "type": "DATE"},
+        {"name": "nationalitaet", "type": "VARCHAR", "x": 50}
+      ]
+    },
+    {
+      "name": "verlag",
+      "attributes": [
+        {"name": "verlag_id", "type": "INT", "primary_key": true},
+        {"name": "name", "type": "VARCHAR", "x": 100},
+        {"name": "stadt", "type": "VARCHAR", "x": 100},
+        {"name": "gruendungsjahr", "type": "YEAR"},
+        {"name": "webseite", "type": "VARCHAR", "x": 200}
+      ]
+    },
+    {
+      "name": "buch_autor",
+      "attributes": [
+        {"name": "buch_id", "type": "INT", "primary_key": true, "foreign_key": true, "foreign_ref_table_name": "buch", "foreign_ref_attribute_name": "buch_id"},
+        {"name": "autor_id", "type": "INT", "primary_key": true, "foreign_key": true, "foreign_ref_table_name": "autor", "foreign_ref_attribute_name": "autor_id"}
+      ]
+    }
+  ]
+}

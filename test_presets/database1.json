@@ -1,0 +1,11 @@
+{
+  "topic": "Bibliothek",
+  "tables": [
+    {"name": "buch", "attributes": ["titel", "isbn", "seitenzahl", "erscheinungsjahr", "verlags_id"]},
+    {"name": "leser", "attributes": ["name", "email", "mitglied_seit", "geburtsdatum", "adresse"]},
+    {"name": "ausleihe", "attributes": ["ausleihdatum", "rueckgabedatum", "buch_id", "leser_id", "bemerkung"]},
+    {"name": "autor", "attributes": ["vorname", "nachname", "geburtsdatum", "nationalitaet", "biografie"]},
+    {"name": "verlag", "attributes": ["name", "stadt", "gruendungsjahr", "webseite", "email"]},
+    {"name": "kategorie", "attributes": ["name", "beschreibung", "altersempfehlung", "aktiv", "sortierung"]}
+  ]
+}

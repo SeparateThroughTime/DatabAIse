@@ -1,0 +1,2796 @@
+{
+  "topic": "Bibliothek",
+  "tables": [
+    {
+      "name": "buch",
+      "attributes": [
+        {
+          "name": "buch_id",
+          "type": "INT",
+          "primary_key": true
+        },
+        {
+          "name": "titel",
+          "type": "VARCHAR",
+          "x": 100
+        },
+        {
+          "name": "isbn",
+          "type": "VARCHAR",
+          "x": 17
+        },
+        {
+          "name": "seitenzahl",
+          "type": "INT"
+        },
+        {
+          "name": "erscheinungsjahr",
+          "type": "YEAR"
+        }
+      ],
+      "data_entries": [
+        {
+          "data_points": [
+            "buch_0_buch_id",
+            "buch_0_titel",
+            "buch_0_isbn",
+            "buch_0_seitenzahl",
+            "buch_0_erscheinungsjahr"
+          ]
+        },
+        {
+          "data_points": [
+            "buch_1_buch_id",
+            "buch_1_titel",
+            "buch_1_isbn",
+            "buch_1_seitenzahl",
+            "buch_1_erscheinungsjahr"
+          ]
+        },
+        {
+          "data_points": [
+            "buch_2_buch_id",
+            "buch_2_titel",
+            "buch_2_isbn",
+            "buch_2_seitenzahl",
+            "buch_2_erscheinungsjahr"
+          ]
+        },
+        {
+          "data_points": [
+            "buch_3_buch_id",
+            "buch_3_titel",
+            "buch_3_isbn",
+            "buch_3_seitenzahl",
+            "buch_3_erscheinungsjahr"
+          ]
+        },
+        {
+          "data_points": [
+            "buch_4_buch_id",
+            "buch_4_titel",
+            "buch_4_isbn",
+            "buch_4_seitenzahl",
+            "buch_4_erscheinungsjahr"
+          ]
+        },
+        {
+          "data_points": [
+            "buch_5_buch_id",
+            "buch_5_titel",
+            "buch_5_isbn",
+            "buch_5_seitenzahl",
+            "buch_5_erscheinungsjahr"
+          ]
+        },
+        {
+          "data_points": [
+            "buch_6_buch_id",
+            "buch_6_titel",
+            "buch_6_isbn",
+            "buch_6_seitenzahl",
+            "buch_6_erscheinungsjahr"
+          ]
+        },
+        {
+          "data_points": [
+            "buch_7_buch_id",
+            "buch_7_titel",
+            "buch_7_isbn",
+            "buch_7_seitenzahl",
+            "buch_7_erscheinungsjahr"
+          ]
+        },
+        {
+          "data_points": [
+            "buch_8_buch_id",
+            "buch_8_titel",
+            "buch_8_isbn",
+            "buch_8_seitenzahl",
+            "buch_8_erscheinungsjahr"
+          ]
+        },
+        {
+          "data_points": [
+            "buch_9_buch_id",
+            "buch_9_titel",
+            "buch_9_isbn",
+            "buch_9_seitenzahl",
+            "buch_9_erscheinungsjahr"
+          ]
+        },
+        {
+          "data_points": [
+            "buch_10_buch_id",
+            "buch_10_titel",
+            "buch_10_isbn",
+            "buch_10_seitenzahl",
+            "buch_10_erscheinungsjahr"
+          ]
+        },
+        {
+          "data_points": [
+            "buch_11_buch_id",
+            "buch_11_titel",
+            "buch_11_isbn",
+            "buch_11_seitenzahl",
+            "buch_11_erscheinungsjahr"
+          ]
+        },
+        {
+          "data_points": [
+            "buch_12_buch_id",
+            "buch_12_titel",
+            "buch_12_isbn",
+            "buch_12_seitenzahl",
+            "buch_12_erscheinungsjahr"
+          ]
+        },
+        {
+          "data_points": [
+            "buch_13_buch_id",
+            "buch_13_titel",
+            "buch_13_isbn",
+            "buch_13_seitenzahl",
+            "buch_13_erscheinungsjahr"
+          ]
+        },
+        {
+          "data_points": [
+            "buch_14_buch_id",
+            "buch_14_titel",
+            "buch_14_isbn",
+            "buch_14_seitenzahl",
+            "buch_14_erscheinungsjahr"
+          ]
+        },
+        {
+          "data_points": [
+            "buch_15_buch_id",
+            "buch_15_titel",
+            "buch_15_isbn",
+            "buch_15_seitenzahl",
+            "buch_15_erscheinungsjahr"
+          ]
+        },
+        {
+          "data_points": [
+            "buch_16_buch_id",
+            "buch_16_titel",
+            "buch_16_isbn",
+            "buch_16_seitenzahl",
+            "buch_16_erscheinungsjahr"
+          ]
+        },
+        {
+          "data_points": [
+            "buch_17_buch_id",
+            "buch_17_titel",
+            "buch_17_isbn",
+            "buch_17_seitenzahl",
+            "buch_17_erscheinungsjahr"
+          ]
+        },
+        {
+          "data_points": [
+            "buch_18_buch_id",
+            "buch_18_titel",
+            "buch_18_isbn",
+            "buch_18_seitenzahl",
+            "buch_18_erscheinungsjahr"
+          ]
+        },
+        {
+          "data_points": [
+            "buch_19_buch_id",
+            "buch_19_titel",
+            "buch_19_isbn",
+            "buch_19_seitenzahl",
+            "buch_19_erscheinungsjahr"
+          ]
+        },
+        {
+          "data_points": [
+            "buch_20_buch_id",
+            "buch_20_titel",
+            "buch_20_isbn",
+            "buch_20_seitenzahl",
+            "buch_20_erscheinungsjahr"
+          ]
+        },
+        {
+          "data_points": [
+            "buch_21_buch_id",
+            "buch_21_titel",
+            "buch_21_isbn",
+            "buch_21_seitenzahl",
+            "buch_21_erscheinungsjahr"
+          ]
+        },
+        {
+          "data_points": [
+            "buch_22_buch_id",
+            "buch_22_titel",
+            "buch_22_isbn",
+            "buch_22_seitenzahl",
+            "buch_22_erscheinungsjahr"
+          ]
+        },
+        {
+          "data_points": [
+            "buch_23_buch_id",
+            "buch_23_titel",
+            "buch_23_isbn",
+            "buch_23_seitenzahl",
+            "buch_23_erscheinungsjahr"
+          ]
+        },
+        {
+          "data_points": [
+            "buch_24_buch_id",
+            "buch_24_titel",
+            "buch_24_isbn",
+            "buch_24_seitenzahl",
+            "buch_24_erscheinungsjahr"
+          ]
+        },
+        {
+          "data_points": [
+            "buch_25_buch_id",
+            "buch_25_titel",
+            "buch_25_isbn",
+            "buch_25_seitenzahl",
+            "buch_25_erscheinungsjahr"
+          ]
+        },
+        {
+          "data_points": [
+            "buch_26_buch_id",
+            "buch_26_titel",
+            "buch_26_isbn",
+            "buch_26_seitenzahl",
+            "buch_26_erscheinungsjahr"
+          ]
+        },
+        {
+          "data_points": [
+            "buch_27_buch_id",
+            "buch_27_titel",
+            "buch_27_isbn",
+            "buch_27_seitenzahl",
+            "buch_27_erscheinungsjahr"
+          ]
+        },
+        {
+          "data_points": [
+            "buch_28_buch_id",
+            "buch_28_titel",
+            "buch_28_isbn",
+            "buch_28_seitenzahl",
+            "buch_28_erscheinungsjahr"
+          ]
+        },
+        {
+          "data_points": [
+            "buch_29_buch_id",
+            "buch_29_titel",
+            "buch_29_isbn",
+            "buch_29_seitenzahl",
+            "buch_29_erscheinungsjahr"
+          ]
+        },
+        {
+          "data_points": [
+            "buch_30_buch_id",
+            "buch_30_titel",
+            "buch_30_isbn",
+            "buch_30_seitenzahl",
+            "buch_30_erscheinungsjahr"
+          ]
+        },
+        {
+          "data_points": [
+            "buch_31_buch_id",
+            "buch_31_titel",
+            "buch_31_isbn",
+            "buch_31_seitenzahl",
+            "buch_31_erscheinungsjahr"
+          ]
+        },
+        {
+          "data_points": [
+            "buch_32_buch_id",
+            "buch_32_titel",
+            "buch_32_isbn",
+            "buch_32_seitenzahl",
+            "buch_32_erscheinungsjahr"
+          ]
+        },
+        {
+          "data_points": [
+            "buch_33_buch_id",
+            "buch_33_titel",
+            "buch_33_isbn",
+            "buch_33_seitenzahl",
+            "buch_33_erscheinungsjahr"
+          ]
+        },
+        {
+          "data_points": [
+            "buch_34_buch_id",
+            "buch_34_titel",
+            "buch_34_isbn",
+            "buch_34_seitenzahl",
+            "buch_34_erscheinungsjahr"
+          ]
+        },
+        {
+          "data_points": [
+            "buch_35_buch_id",
+            "buch_35_titel",
+            "buch_35_isbn",
+            "buch_35_seitenzahl",
+            "buch_35_erscheinungsjahr"
+          ]
+        },
+        {
+          "data_points": [
+            "buch_36_buch_id",
+            "buch_36_titel",
+            "buch_36_isbn",
+            "buch_36_seitenzahl",
+            "buch_36_erscheinungsjahr"
+          ]
+        },
+        {
+          "data_points": [
+            "buch_37_buch_id",
+            "buch_37_titel",
+            "buch_37_isbn",
+            "buch_37_seitenzahl",
+            "buch_37_erscheinungsjahr"
+          ]
+        },
+        {
+          "data_points": [
+            "buch_38_buch_id",
+            "buch_38_titel",
+            "buch_38_isbn",
+            "buch_38_seitenzahl",
+            "buch_38_erscheinungsjahr"
+          ]
+        },
+        {
+          "data_points": [
+            "buch_39_buch_id",
+            "buch_39_titel",
+            "buch_39_isbn",
+            "buch_39_seitenzahl",
+            "buch_39_erscheinungsjahr"
+          ]
+        },
+        {
+          "data_points": [
+            "buch_40_buch_id",
+            "buch_40_titel",
+            "buch_40_isbn",
+            "buch_40_seitenzahl",
+            "buch_40_erscheinungsjahr"
+          ]
+        },
+        {
+          "data_points": [
+            "buch_41_buch_id",
+            "buch_41_titel",
+            "buch_41_isbn",
+            "buch_41_seitenzahl",
+            "buch_41_erscheinungsjahr"
+          ]
+        },
+        {
+          "data_points": [
+            "buch_42_buch_id",
+            "buch_42_titel",
+            "buch_42_isbn",
+            "buch_42_seitenzahl",
+            "buch_42_erscheinungsjahr"
+          ]
+        },
+        {
+          "data_points": [
+            "buch_43_buch_id",
+            "buch_43_titel",
+            "buch_43_isbn",
+            "buch_43_seitenzahl",
+            "buch_43_erscheinungsjahr"
+          ]
+        },
+        {
+          "data_points": [
+            "buch_44_buch_id",
+            "buch_44_titel",
+            "buch_44_isbn",
+            "buch_44_seitenzahl",
+            "buch_44_erscheinungsjahr"
+          ]
+        },
+        {
+          "data_points": [
+            "buch_45_buch_id",
+            "buch_45_titel",
+            "buch_45_isbn",
+            "buch_45_seitenzahl",
+            "buch_45_erscheinungsjahr"
+          ]
+        },
+        {
+          "data_points": [
+            "buch_46_buch_id",
+            "buch_46_titel",
+            "buch_46_isbn",
+            "buch_46_seitenzahl",
+            "buch_46_erscheinungsjahr"
+          ]
+        },
+        {
+          "data_points": [
+            "buch_47_buch_id",
+            "buch_47_titel",
+            "buch_47_isbn",
+            "buch_47_seitenzahl",
+            "buch_47_erscheinungsjahr"
+          ]
+        },
+        {
+          "data_points": [
+            "buch_48_buch_id",
+            "buch_48_titel",
+            "buch_48_isbn",
+            "buch_48_seitenzahl",
+            "buch_48_erscheinungsjahr"
+          ]
+        },
+        {
+          "data_points": [
+            "buch_49_buch_id",
+            "buch_49_titel",
+            "buch_49_isbn",
+            "buch_49_seitenzahl",
+            "buch_49_erscheinungsjahr"
+          ]
+        },
+        {
+          "data_points": [
+            "buch_50_buch_id",
+            "buch_50_titel",
+            "buch_50_isbn",
+            "buch_50_seitenzahl",
+            "buch_50_erscheinungsjahr"
+          ]
+        },
+        {
+          "data_points": [
+            "buch_51_buch_id",
+            "buch_51_titel",
+            "buch_51_isbn",
+            "buch_51_seitenzahl",
+            "buch_51_erscheinungsjahr"
+          ]
+        },
+        {
+          "data_points": [
+            "buch_52_buch_id",
+            "buch_52_titel",
+            "buch_52_isbn",
+            "buch_52_seitenzahl",
+            "buch_52_erscheinungsjahr"
+          ]
+        },
+        {
+          "data_points": [
+            "buch_53_buch_id",
+            "buch_53_titel",
+            "buch_53_isbn",
+            "buch_53_seitenzahl",
+            "buch_53_erscheinungsjahr"
+          ]
+        },
+        {
+          "data_points": [
+            "buch_54_buch_id",
+            "buch_54_titel",
+            "buch_54_isbn",
+            "buch_54_seitenzahl",
+            "buch_54_erscheinungsjahr"
+          ]
+        },
+        {
+          "data_points": [
+            "buch_55_buch_id",
+            "buch_55_titel",
+            "buch_55_isbn",
+            "buch_55_seitenzahl",
+            "buch_55_erscheinungsjahr"
+          ]
+        },
+        {
+          "data_points": [
+            "buch_56_buch_id",
+            "buch_56_titel",
+            "buch_56_isbn",
+            "buch_56_seitenzahl",
+            "buch_56_erscheinungsjahr"
+          ]
+        },
+        {
+          "data_points": [
+            "buch_57_buch_id",
+            "buch_57_titel",
+            "buch_57_isbn",
+            "buch_57_seitenzahl",
+            "buch_57_erscheinungsjahr"
+          ]
+        },
+        {
+          "data_points": [
+            "buch_58_buch_id",
+            "buch_58_titel",
+            "buch_58_isbn",
+            "buch_58_seitenzahl",
+            "buch_58_erscheinungsjahr"
+          ]
+        },
+        {
+          "data_points": [
+            "buch_59_buch_id",
+            "buch_59_titel",
+            "buch_59_isbn",
+            "buch_59_seitenzahl",
+            "buch_59_erscheinungsjahr"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "leser",
+      "attributes": [
+        {
+          "name": "leser_id",
+          "type": "INT",
+          "primary_key": true
+        },
+        {
+          "name": "name",
+          "type": "VARCHAR",
+          "x": 100
+        },
+        {
+          "name": "email",
+          "type": "VARCHAR",
+          "x": 150
+        },
+        {
+          "name": "mitglied_seit",
+          "type": "DATE"
+        },
+        {
+          "name": "geburtsdatum",
+          "type": "DATE"
+        }
+      ],
+      "data_entries": [
+        {
+          "data_points": [
+            "leser_0_leser_id",
+            "leser_0_name",
+            "leser_0_email",
+            "leser_0_mitglied_seit",
+            "leser_0_geburtsdatum"
+          ]
+        },
+        {
+          "data_points": [
+            "leser_1_leser_id",
+            "leser_1_name",
+            "leser_1_email",
+            "leser_1_mitglied_seit",
+            "leser_1_geburtsdatum"
+          ]
+        },
+        {
+          "data_points": [
+            "leser_2_leser_id",
+            "leser_2_name",
+            "leser_2_email",
+            "leser_2_mitglied_seit",
+            "leser_2_geburtsdatum"
+          ]
+        },
+        {
+          "data_points": [
+            "leser_3_leser_id",
+            "leser_3_name",
+            "leser_3_email",
+            "leser_3_mitglied_seit",
+            "leser_3_geburtsdatum"
+          ]
+        },
+        {
+          "data_points": [
+            "leser_4_leser_id",
+            "leser_4_name",
+            "leser_4_email",
+            "leser_4_mitglied_seit",
+            "leser_4_geburtsdatum"
+          ]
+        },
+        {
+          "data_points": [
+            "leser_5_leser_id",
+            "leser_5_name",
+            "leser_5_email",
+            "leser_5_mitglied_seit",
+            "leser_5_geburtsdatum"
+          ]
+        },
+        {
+          "data_points": [
+            "leser_6_leser_id",
+            "leser_6_name",
+            "leser_6_email",
+            "leser_6_mitglied_seit",
+            "leser_6_geburtsdatum"
+          ]
+        },
+        {
+          "data_points": [
+            "leser_7_leser_id",
+            "leser_7_name",
+            "leser_7_email",
+            "leser_7_mitglied_seit",
+            "leser_7_geburtsdatum"
+          ]
+        },
+        {
+          "data_points": [
+            "leser_8_leser_id",
+            "leser_8_name",
+            "leser_8_email",
+            "leser_8_mitglied_seit",
+            "leser_8_geburtsdatum"
+          ]
+        },
+        {
+          "data_points": [
+            "leser_9_leser_id",
+            "leser_9_name",
+            "leser_9_email",
+            "leser_9_mitglied_seit",
+            "leser_9_geburtsdatum"
+          ]
+        },
+        {
+          "data_points": [
+            "leser_10_leser_id",
+            "leser_10_name",
+            "leser_10_email",
+            "leser_10_mitglied_seit",
+            "leser_10_geburtsdatum"
+          ]
+        },
+        {
+          "data_points": [
+            "leser_11_leser_id",
+            "leser_11_name",
+            "leser_11_email",
+            "leser_11_mitglied_seit",
+            "leser_11_geburtsdatum"
+          ]
+        },
+        {
+          "data_points": [
+            "leser_12_leser_id",
+            "leser_12_name",
+            "leser_12_email",
+            "leser_12_mitglied_seit",
+            "leser_12_geburtsdatum"
+          ]
+        },
+        {
+          "data_points": [
+            "leser_13_leser_id",
+            "leser_13_name",
+            "leser_13_email",
+            "leser_13_mitglied_seit",
+            "leser_13_geburtsdatum"
+          ]
+        },
+        {
+          "data_points": [
+            "leser_14_leser_id",
+            "leser_14_name",
+            "leser_14_email",
+            "leser_14_mitglied_seit",
+            "leser_14_geburtsdatum"
+          ]
+        },
+        {
+          "data_points": [
+            "leser_15_leser_id",
+            "leser_15_name",
+            "leser_15_email",
+            "leser_15_mitglied_seit",
+            "leser_15_geburtsdatum"
+          ]
+        },
+        {
+          "data_points": [
+            "leser_16_leser_id",
+            "leser_16_name",
+            "leser_16_email",
+            "leser_16_mitglied_seit",
+            "leser_16_geburtsdatum"
+          ]
+        },
+        {
+          "data_points": [
+            "leser_17_leser_id",
+            "leser_17_name",
+            "leser_17_email",
+            "leser_17_mitglied_seit",
+            "leser_17_geburtsdatum"
+          ]
+        },
+        {
+          "data_points": [
+            "leser_18_leser_id",
+            "leser_18_name",
+            "leser_18_email",
+            "leser_18_mitglied_seit",
+            "leser_18_geburtsdatum"
+          ]
+        },
+        {
+          "data_points": [
+            "leser_19_leser_id",
+            "leser_19_name",
+            "leser_19_email",
+            "leser_19_mitglied_seit",
+            "leser_19_geburtsdatum"
+          ]
+        },
+        {
+          "data_points": [
+            "leser_20_leser_id",
+            "leser_20_name",
+            "leser_20_email",
+            "leser_20_mitglied_seit",
+            "leser_20_geburtsdatum"
+          ]
+        },
+        {
+          "data_points": [
+            "leser_21_leser_id",
+            "leser_21_name",
+            "leser_21_email",
+            "leser_21_mitglied_seit",
+            "leser_21_geburtsdatum"
+          ]
+        },
+        {
+          "data_points": [
+            "leser_22_leser_id",
+            "leser_22_name",
+            "leser_22_email",
+            "leser_22_mitglied_seit",
+            "leser_22_geburtsdatum"
+          ]
+        },
+        {
+          "data_points": [
+            "leser_23_leser_id",
+            "leser_23_name",
+            "leser_23_email",
+            "leser_23_mitglied_seit",
+            "leser_23_geburtsdatum"
+          ]
+        },
+        {
+          "data_points": [
+            "leser_24_leser_id",
+            "leser_24_name",
+            "leser_24_email",
+            "leser_24_mitglied_seit",
+            "leser_24_geburtsdatum"
+          ]
+        },
+        {
+          "data_points": [
+            "leser_25_leser_id",
+            "leser_25_name",
+            "leser_25_email",
+            "leser_25_mitglied_seit",
+            "leser_25_geburtsdatum"
+          ]
+        },
+        {
+          "data_points": [
+            "leser_26_leser_id",
+            "leser_26_name",
+            "leser_26_email",
+            "leser_26_mitglied_seit",
+            "leser_26_geburtsdatum"
+          ]
+        },
+        {
+          "data_points": [
+            "leser_27_leser_id",
+            "leser_27_name",
+            "leser_27_email",
+            "leser_27_mitglied_seit",
+            "leser_27_geburtsdatum"
+          ]
+        },
+        {
+          "data_points": [
+            "leser_28_leser_id",
+            "leser_28_name",
+            "leser_28_email",
+            "leser_28_mitglied_seit",
+            "leser_28_geburtsdatum"
+          ]
+        },
+        {
+          "data_points": [
+            "leser_29_leser_id",
+            "leser_29_name",
+            "leser_29_email",
+            "leser_29_mitglied_seit",
+            "leser_29_geburtsdatum"
+          ]
+        },
+        {
+          "data_points": [
+            "leser_30_leser_id",
+            "leser_30_name",
+            "leser_30_email",
+            "leser_30_mitglied_seit",
+            "leser_30_geburtsdatum"
+          ]
+        },
+        {
+          "data_points": [
+            "leser_31_leser_id",
+            "leser_31_name",
+            "leser_31_email",
+            "leser_31_mitglied_seit",
+            "leser_31_geburtsdatum"
+          ]
+        },
+        {
+          "data_points": [
+            "leser_32_leser_id",
+            "leser_32_name",
+            "leser_32_email",
+            "leser_32_mitglied_seit",
+            "leser_32_geburtsdatum"
+          ]
+        },
+        {
+          "data_points": [
+            "leser_33_leser_id",
+            "leser_33_name",
+            "leser_33_email",
+            "leser_33_mitglied_seit",
+            "leser_33_geburtsdatum"
+          ]
+        },
+        {
+          "data_points": [
+            "leser_34_leser_id",
+            "leser_34_name",
+            "leser_34_email",
+            "leser_34_mitglied_seit",
+            "leser_34_geburtsdatum"
+          ]
+        },
+        {
+          "data_points": [
+            "leser_35_leser_id",
+            "leser_35_name",
+            "leser_35_email",
+            "leser_35_mitglied_seit",
+            "leser_35_geburtsdatum"
+          ]
+        },
+        {
+          "data_points": [
+            "leser_36_leser_id",
+            "leser_36_name",
+            "leser_36_email",
+            "leser_36_mitglied_seit",
+            "leser_36_geburtsdatum"
+          ]
+        },
+        {
+          "data_points": [
+            "leser_37_leser_id",
+            "leser_37_name",
+            "leser_37_email",
+            "leser_37_mitglied_seit",
+            "leser_37_geburtsdatum"
+          ]
+        },
+        {
+          "data_points": [
+            "leser_38_leser_id",
+            "leser_38_name",
+            "leser_38_email",
+            "leser_38_mitglied_seit",
+            "leser_38_geburtsdatum"
+          ]
+        },
+        {
+          "data_points": [
+            "leser_39_leser_id",
+            "leser_39_name",
+            "leser_39_email",
+            "leser_39_mitglied_seit",
+            "leser_39_geburtsdatum"
+          ]
+        },
+        {
+          "data_points": [
+            "leser_40_leser_id",
+            "leser_40_name",
+            "leser_40_email",
+            "leser_40_mitglied_seit",
+            "leser_40_geburtsdatum"
+          ]
+        },
+        {
+          "data_points": [
+            "leser_41_leser_id",
+            "leser_41_name",
+            "leser_41_email",
+            "leser_41_mitglied_seit",
+            "leser_41_geburtsdatum"
+          ]
+        },
+        {
+          "data_points": [
+            "leser_42_leser_id",
+            "leser_42_name",
+            "leser_42_email",
+            "leser_42_mitglied_seit",
+            "leser_42_geburtsdatum"
+          ]
+        },
+        {
+          "data_points": [
+            "leser_43_leser_id",
+            "leser_43_name",
+            "leser_43_email",
+            "leser_43_mitglied_seit",
+            "leser_43_geburtsdatum"
+          ]
+        },
+        {
+          "data_points": [
+            "leser_44_leser_id",
+            "leser_44_name",
+            "leser_44_email",
+            "leser_44_mitglied_seit",
+            "leser_44_geburtsdatum"
+          ]
+        },
+        {
+          "data_points": [
+            "leser_45_leser_id",
+            "leser_45_name",
+            "leser_45_email",
+            "leser_45_mitglied_seit",
+            "leser_45_geburtsdatum"
+          ]
+        },
+        {
+          "data_points": [
+            "leser_46_leser_id",
+            "leser_46_name",
+            "leser_46_email",
+            "leser_46_mitglied_seit",
+            "leser_46_geburtsdatum"
+          ]
+        },
+        {
+          "data_points": [
+            "leser_47_leser_id",
+            "leser_47_name",
+            "leser_47_email",
+            "leser_47_mitglied_seit",
+            "leser_47_geburtsdatum"
+          ]
+        },
+        {
+          "data_points": [
+            "leser_48_leser_id",
+            "leser_48_name",
+            "leser_48_email",
+            "leser_48_mitglied_seit",
+            "leser_48_geburtsdatum"
+          ]
+        },
+        {
+          "data_points": [
+            "leser_49_leser_id",
+            "leser_49_name",
+            "leser_49_email",
+            "leser_49_mitglied_seit",
+            "leser_49_geburtsdatum"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "ausleihe",
+      "attributes": [
+        {
+          "name": "ausleihe_id",
+          "type": "INT",
+          "primary_key": true
+        },
+        {
+          "name": "buch_id",
+          "type": "INT",
+          "foreign_key": true,
+          "foreign_ref_table_name": "buch",
+          "foreign_ref_attribute_name": "buch_id"
+        },
+        {
+          "name": "leser_id",
+          "type": "INT",
+          "foreign_key": true,
+          "foreign_ref_table_name": "leser",
+          "foreign_ref_attribute_name": "leser_id"
+        },
+        {
+          "name": "ausleihdatum",
+          "type": "DATE"
+        },
+        {
+          "name": "rueckgabedatum",
+          "type": "DATE"
+        }
+      ],
+      "data_entries": [
+        {
+          "data_points": [
+            "ausleihe_0_ausleihe_id",
+            "ausleihe_0_buch_id",
+            "ausleihe_0_leser_id",
+            "ausleihe_0_ausleihdatum",
+            "ausleihe_0_rueckgabedatum"
+          ]
+        },
+        {
+          "data_points": [
+            "ausleihe_1_ausleihe_id",
+            "ausleihe_1_buch_id",
+            "ausleihe_1_leser_id",
+            "ausleihe_1_ausleihdatum",
+            "ausleihe_1_rueckgabedatum"
+          ]
+        },
+        {
+          "data_points": [
+            "ausleihe_2_ausleihe_id",
+            "ausleihe_2_buch_id",
+            "ausleihe_2_leser_id",
+            "ausleihe_2_ausleihdatum",
+            "ausleihe_2_rueckgabedatum"
+          ]
+        },
+        {
+          "data_points": [
+            "ausleihe_3_ausleihe_id",
+            "ausleihe_3_buch_id",
+            "ausleihe_3_leser_id",
+            "ausleihe_3_ausleihdatum",
+            "ausleihe_3_rueckgabedatum"
+          ]
+        },
+        {
+          "data_points": [
+            "ausleihe_4_ausleihe_id",
+            "ausleihe_4_buch_id",
+            "ausleihe_4_leser_id",
+            "ausleihe_4_ausleihdatum",
+            "ausleihe_4_rueckgabedatum"
+          ]
+        },
+        {
+          "data_points": [
+            "ausleihe_5_ausleihe_id",
+            "ausleihe_5_buch_id",
+            "ausleihe_5_leser_id",
+            "ausleihe_5_ausleihdatum",
+            "ausleihe_5_rueckgabedatum"
+          ]
+        },
+        {
+          "data_points": [
+            "ausleihe_6_ausleihe_id",
+            "ausleihe_6_buch_id",
+            "ausleihe_6_leser_id",
+            "ausleihe_6_ausleihdatum",
+            "ausleihe_6_rueckgabedatum"
+          ]
+        },
+        {
+          "data_points": [
+            "ausleihe_7_ausleihe_id",
+            "ausleihe_7_buch_id",
+            "ausleihe_7_leser_id",
+            "ausleihe_7_ausleihdatum",
+            "ausleihe_7_rueckgabedatum"
+          ]
+        },
+        {
+          "data_points": [
+            "ausleihe_8_ausleihe_id",
+            "ausleihe_8_buch_id",
+            "ausleihe_8_leser_id",
+            "ausleihe_8_ausleihdatum",
+            "ausleihe_8_rueckgabedatum"
+          ]
+        },
+        {
+          "data_points": [
+            "ausleihe_9_ausleihe_id",
+            "ausleihe_9_buch_id",
+            "ausleihe_9_leser_id",
+            "ausleihe_9_ausleihdatum",
+            "ausleihe_9_rueckgabedatum"
+          ]
+        },
+        {
+          "data_points": [
+            "ausleihe_10_ausleihe_id",
+            "ausleihe_10_buch_id",
+            "ausleihe_10_leser_id",
+            "ausleihe_10_ausleihdatum",
+            "ausleihe_10_rueckgabedatum"
+          ]
+        },
+        {
+          "data_points": [
+            "ausleihe_11_ausleihe_id",
+            "ausleihe_11_buch_id",
+            "ausleihe_11_leser_id",
+            "ausleihe_11_ausleihdatum",
+            "ausleihe_11_rueckgabedatum"
+          ]
+        },
+        {
+          "data_points": [
+            "ausleihe_12_ausleihe_id",
+            "ausleihe_12_buch_id",
+            "ausleihe_12_leser_id",
+            "ausleihe_12_ausleihdatum",
+            "ausleihe_12_rueckgabedatum"
+          ]
+        },
+        {
+          "data_points": [
+            "ausleihe_13_ausleihe_id",
+            "ausleihe_13_buch_id",
+            "ausleihe_13_leser_id",
+            "ausleihe_13_ausleihdatum",
+            "ausleihe_13_rueckgabedatum"
+          ]
+        },
+        {
+          "data_points": [
+            "ausleihe_14_ausleihe_id",
+            "ausleihe_14_buch_id",
+            "ausleihe_14_leser_id",
+            "ausleihe_14_ausleihdatum",
+            "ausleihe_14_rueckgabedatum"
+          ]
+        },
+        {
+          "data_points": [
+            "ausleihe_15_ausleihe_id",
+            "ausleihe_15_buch_id",
+            "ausleihe_15_leser_id",
+            "ausleihe_15_ausleihdatum",
+            "ausleihe_15_rueckgabedatum"
+          ]
+        },
+        {
+          "data_points": [
+            "ausleihe_16_ausleihe_id",
+            "ausleihe_16_buch_id",
+            "ausleihe_16_leser_id",
+            "ausleihe_16_ausleihdatum",
+            "ausleihe_16_rueckgabedatum"
+          ]
+        },
+        {
+          "data_points": [
+            "ausleihe_17_ausleihe_id",
+            "ausleihe_17_buch_id",
+            "ausleihe_17_leser_id",
+            "ausleihe_17_ausleihdatum",
+            "ausleihe_17_rueckgabedatum"
+          ]
+        },
+        {
+          "data_points": [
+            "ausleihe_18_ausleihe_id",
+            "ausleihe_18_buch_id",
+            "ausleihe_18_leser_id",
+            "ausleihe_18_ausleihdatum",
+            "ausleihe_18_rueckgabedatum"
+          ]
+        },
+        {
+          "data_points": [
+            "ausleihe_19_ausleihe_id",
+            "ausleihe_19_buch_id",
+            "ausleihe_19_leser_id",
+            "ausleihe_19_ausleihdatum",
+            "ausleihe_19_rueckgabedatum"
+          ]
+        },
+        {
+          "data_points": [
+            "ausleihe_20_ausleihe_id",
+            "ausleihe_20_buch_id",
+            "ausleihe_20_leser_id",
+            "ausleihe_20_ausleihdatum",
+            "ausleihe_20_rueckgabedatum"
+          ]
+        },
+        {
+          "data_points": [
+            "ausleihe_21_ausleihe_id",
+            "ausleihe_21_buch_id",
+            "ausleihe_21_leser_id",
+            "ausleihe_21_ausleihdatum",
+            "ausleihe_21_rueckgabedatum"
+          ]
+        },
+        {
+          "data_points": [
+            "ausleihe_22_ausleihe_id",
+            "ausleihe_22_buch_id",
+            "ausleihe_22_leser_id",
+            "ausleihe_22_ausleihdatum",
+            "ausleihe_22_rueckgabedatum"
+          ]
+        },
+        {
+          "data_points": [
+            "ausleihe_23_ausleihe_id",
+            "ausleihe_23_buch_id",
+            "ausleihe_23_leser_id",
+            "ausleihe_23_ausleihdatum",
+            "ausleihe_23_rueckgabedatum"
+          ]
+        },
+        {
+          "data_points": [
+            "ausleihe_24_ausleihe_id",
+            "ausleihe_24_buch_id",
+            "ausleihe_24_leser_id",
+            "ausleihe_24_ausleihdatum",
+            "ausleihe_24_rueckgabedatum"
+          ]
+        },
+        {
+          "data_points": [
+            "ausleihe_25_ausleihe_id",
+            "ausleihe_25_buch_id",
+            "ausleihe_25_leser_id",
+            "ausleihe_25_ausleihdatum",
+            "ausleihe_25_rueckgabedatum"
+          ]
+        },
+        {
+          "data_points": [
+            "ausleihe_26_ausleihe_id",
+            "ausleihe_26_buch_id",
+            "ausleihe_26_leser_id",
+            "ausleihe_26_ausleihdatum",
+            "ausleihe_26_rueckgabedatum"
+          ]
+        },
+        {
+          "data_points": [
+            "ausleihe_27_ausleihe_id",
+            "ausleihe_27_buch_id",
+            "ausleihe_27_leser_id",
+            "ausleihe_27_ausleihdatum",
+            "ausleihe_27_rueckgabedatum"
+          ]
+        },
+        {
+          "data_points": [
+            "ausleihe_28_ausleihe_id",
+            "ausleihe_28_buch_id",
+            "ausleihe_28_leser_id",
+            "ausleihe_28_ausleihdatum",
+            "ausleihe_28_rueckgabedatum"
+          ]
+        },
+        {
+          "data_points": [
+            "ausleihe_29_ausleihe_id",
+            "ausleihe_29_buch_id",
+            "ausleihe_29_leser_id",
+            "ausleihe_29_ausleihdatum",
+            "ausleihe_29_rueckgabedatum"
+          ]
+        },
+        {
+          "data_points": [
+            "ausleihe_30_ausleihe_id",
+            "ausleihe_30_buch_id",
+            "ausleihe_30_leser_id",
+            "ausleihe_30_ausleihdatum",
+            "ausleihe_30_rueckgabedatum"
+          ]
+        },
+        {
+          "data_points": [
+            "ausleihe_31_ausleihe_id",
+            "ausleihe_31_buch_id",
+            "ausleihe_31_leser_id",
+            "ausleihe_31_ausleihdatum",
+            "ausleihe_31_rueckgabedatum"
+          ]
+        },
+        {
+          "data_points": [
+            "ausleihe_32_ausleihe_id",
+            "ausleihe_32_buch_id",
+            "ausleihe_32_leser_id",
+            "ausleihe_32_ausleihdatum",
+            "ausleihe_32_rueckgabedatum"
+          ]
+        },
+        {
+          "data_points": [
+            "ausleihe_33_ausleihe_id",
+            "ausleihe_33_buch_id",
+            "ausleihe_33_leser_id",
+            "ausleihe_33_ausleihdatum",
+            "ausleihe_33_rueckgabedatum"
+          ]
+        },
+        {
+          "data_points": [
+            "ausleihe_34_ausleihe_id",
+            "ausleihe_34_buch_id",
+            "ausleihe_34_leser_id",
+            "ausleihe_34_ausleihdatum",
+            "ausleihe_34_rueckgabedatum"
+          ]
+        },
+        {
+          "data_points": [
+            "ausleihe_35_ausleihe_id",
+            "ausleihe_35_buch_id",
+            "ausleihe_35_leser_id",
+            "ausleihe_35_ausleihdatum",
+            "ausleihe_35_rueckgabedatum"
+          ]
+        },
+        {
+          "data_points": [
+            "ausleihe_36_ausleihe_id",
+            "ausleihe_36_buch_id",
+            "ausleihe_36_leser_id",
+            "ausleihe_36_ausleihdatum",
+            "ausleihe_36_rueckgabedatum"
+          ]
+        },
+        {
+          "data_points": [
+            "ausleihe_37_ausleihe_id",
+            "ausleihe_37_buch_id",
+            "ausleihe_37_leser_id",
+            "ausleihe_37_ausleihdatum",
+            "ausleihe_37_rueckgabedatum"
+          ]
+        },
+        {
+          "data_points": [
+            "ausleihe_38_ausleihe_id",
+            "ausleihe_38_buch_id",
+            "ausleihe_38_leser_id",
+            "ausleihe_38_ausleihdatum",
+            "ausleihe_38_rueckgabedatum"
+          ]
+        },
+        {
+          "data_points": [
+            "ausleihe_39_ausleihe_id",
+            "ausleihe_39_buch_id",
+            "ausleihe_39_leser_id",
+            "ausleihe_39_ausleihdatum",
+            "ausleihe_39_rueckgabedatum"
+          ]
+        },
+        {
+          "data_points": [
+            "ausleihe_40_ausleihe_id",
+            "ausleihe_40_buch_id",
+            "ausleihe_40_leser_id",
+            "ausleihe_40_ausleihdatum",
+            "ausleihe_40_rueckgabedatum"
+          ]
+        },
+        {
+          "data_points": [
+            "ausleihe_41_ausleihe_id",
+            "ausleihe_41_buch_id",
+            "ausleihe_41_leser_id",
+            "ausleihe_41_ausleihdatum",
+            "ausleihe_41_rueckgabedatum"
+          ]
+        },
+        {
+          "data_points": [
+            "ausleihe_42_ausleihe_id",
+            "ausleihe_42_buch_id",
+            "ausleihe_42_leser_id",
+            "ausleihe_42_ausleihdatum",
+            "ausleihe_42_rueckgabedatum"
+          ]
+        },
+        {
+          "data_points": [
+            "ausleihe_43_ausleihe_id",
+            "ausleihe_43_buch_id",
+            "ausleihe_43_leser_id",
+            "ausleihe_43_ausleihdatum",
+            "ausleihe_43_rueckgabedatum"
+          ]
+        },
+        {
+          "data_points": [
+            "ausleihe_44_ausleihe_id",
+            "ausleihe_44_buch_id",
+            "ausleihe_44_leser_id",
+            "ausleihe_44_ausleihdatum",
+            "ausleihe_44_rueckgabedatum"
+          ]
+        },
+        {
+          "data_points": [
+            "ausleihe_45_ausleihe_id",
+            "ausleihe_45_buch_id",
+            "ausleihe_45_leser_id",
+            "ausleihe_45_ausleihdatum",
+            "ausleihe_45_rueckgabedatum"
+          ]
+        },
+        {
+          "data_points": [
+            "ausleihe_46_ausleihe_id",
+            "ausleihe_46_buch_id",
+            "ausleihe_46_leser_id",
+            "ausleihe_46_ausleihdatum",
+            "ausleihe_46_rueckgabedatum"
+          ]
+        },
+        {
+          "data_points": [
+            "ausleihe_47_ausleihe_id",
+            "ausleihe_47_buch_id",
+            "ausleihe_47_leser_id",
+            "ausleihe_47_ausleihdatum",
+            "ausleihe_47_rueckgabedatum"
+          ]
+        },
+        {
+          "data_points": [
+            "ausleihe_48_ausleihe_id",
+            "ausleihe_48_buch_id",
+            "ausleihe_48_leser_id",
+            "ausleihe_48_ausleihdatum",
+            "ausleihe_48_rueckgabedatum"
+          ]
+        },
+        {
+          "data_points": [
+            "ausleihe_49_ausleihe_id",
+            "ausleihe_49_buch_id",
+            "ausleihe_49_leser_id",
+            "ausleihe_49_ausleihdatum",
+            "ausleihe_49_rueckgabedatum"
+          ]
+        },
+        {
+          "data_points": [
+            "ausleihe_50_ausleihe_id",
+            "ausleihe_50_buch_id",
+            "ausleihe_50_leser_id",
+            "ausleihe_50_ausleihdatum",
+            "ausleihe_50_rueckgabedatum"
+          ]
+        },
+        {
+          "data_points": [
+            "ausleihe_51_ausleihe_id",
+            "ausleihe_51_buch_id",
+            "ausleihe_51_leser_id",
+            "ausleihe_51_ausleihdatum",
+            "ausleihe_51_rueckgabedatum"
+          ]
+        },
+        {
+          "data_points": [
+            "ausleihe_52_ausleihe_id",
+            "ausleihe_52_buch_id",
+            "ausleihe_52_leser_id",
+            "ausleihe_52_ausleihdatum",
+            "ausleihe_52_rueckgabedatum"
+          ]
+        },
+        {
+          "data_points": [
+            "ausleihe_53_ausleihe_id",
+            "ausleihe_53_buch_id",
+            "ausleihe_53_leser_id",
+            "ausleihe_53_ausleihdatum",
+            "ausleihe_53_rueckgabedatum"
+          ]
+        },
+        {
+          "data_points": [
+            "ausleihe_54_ausleihe_id",
+            "ausleihe_54_buch_id",
+            "ausleihe_54_leser_id",
+            "ausleihe_54_ausleihdatum",
+            "ausleihe_54_rueckgabedatum"
+          ]
+        },
+        {
+          "data_points": [
+            "ausleihe_55_ausleihe_id",
+            "ausleihe_55_buch_id",
+            "ausleihe_55_leser_id",
+            "ausleihe_55_ausleihdatum",
+            "ausleihe_55_rueckgabedatum"
+          ]
+        },
+        {
+          "data_points": [
+            "ausleihe_56_ausleihe_id",
+            "ausleihe_56_buch_id",
+            "ausleihe_56_leser_id",
+            "ausleihe_56_ausleihdatum",
+            "ausleihe_56_rueckgabedatum"
+          ]
+        },
+        {
+          "data_points": [
+            "ausleihe_57_ausleihe_id",
+            "ausleihe_57_buch_id",
+            "ausleihe_57_leser_id",
+            "ausleihe_57_ausleihdatum",
+            "ausleihe_57_rueckgabedatum"
+          ]
+        },
+        {
+          "data_points": [
+            "ausleihe_58_ausleihe_id",
+            "ausleihe_58_buch_id",
+            "ausleihe_58_leser_id",
+            "ausleihe_58_ausleihdatum",
+            "ausleihe_58_rueckgabedatum"
+          ]
+        },
+        {
+          "data_points": [
+            "ausleihe_59_ausleihe_id",
+            "ausleihe_59_buch_id",
+            "ausleihe_59_leser_id",
+            "ausleihe_59_ausleihdatum",
+            "ausleihe_59_rueckgabedatum"
+          ]
+        },
+        {
+          "data_points": [
+            "ausleihe_60_ausleihe_id",
+            "ausleihe_60_buch_id",
+            "ausleihe_60_leser_id",
+            "ausleihe_60_ausleihdatum",
+            "ausleihe_60_rueckgabedatum"
+          ]
+        },
+        {
+          "data_points": [
+            "ausleihe_61_ausleihe_id",
+            "ausleihe_61_buch_id",
+            "ausleihe_61_leser_id",
+            "ausleihe_61_ausleihdatum",
+            "ausleihe_61_rueckgabedatum"
+          ]
+        },
+        {
+          "data_points": [
+            "ausleihe_62_ausleihe_id",
+            "ausleihe_62_buch_id",
+            "ausleihe_62_leser_id",
+            "ausleihe_62_ausleihdatum",
+            "ausleihe_62_rueckgabedatum"
+          ]
+        },
+        {
+          "data_points": [
+            "ausleihe_63_ausleihe_id",
+            "ausleihe_63_buch_id",
+            "ausleihe_63_leser_id",
+            "ausleihe_63_ausleihdatum",
+            "ausleihe_63_rueckgabedatum"
+          ]
+        },
+        {
+          "data_points": [
+            "ausleihe_64_ausleihe_id",
+            "ausleihe_64_buch_id",
+            "ausleihe_64_leser_id",
+            "ausleihe_64_ausleihdatum",
+            "ausleihe_64_rueckgabedatum"
+          ]
+        },
+        {
+          "data_points": [
+            "ausleihe_65_ausleihe_id",
+            "ausleihe_65_buch_id",
+            "ausleihe_65_leser_id",
+            "ausleihe_65_ausleihdatum",
+            "ausleihe_65_rueckgabedatum"
+          ]
+        },
+        {
+          "data_points": [
+            "ausleihe_66_ausleihe_id",
+            "ausleihe_66_buch_id",
+            "ausleihe_66_leser_id",
+            "ausleihe_66_ausleihdatum",
+            "ausleihe_66_rueckgabedatum"
+          ]
+        },
+        {
+          "data_points": [
+            "ausleihe_67_ausleihe_id",
+            "ausleihe_67_buch_id",
+            "ausleihe_67_leser_id",
+            "ausleihe_67_ausleihdatum",
+            "ausleihe_67_rueckgabedatum"
+          ]
+        },
+        {
+          "data_points": [
+            "ausleihe_68_ausleihe_id",
+            "ausleihe_68_buch_id",
+            "ausleihe_68_leser_id",
+            "ausleihe_68_ausleihdatum",
+            "ausleihe_68_rueckgabedatum"
+          ]
+        },
+        {
+          "data_points": [
+            "ausleihe_69_ausleihe_id",
+            "ausleihe_69_buch_id",
+            "ausleihe_69_leser_id",
+            "ausleihe_69_ausleihdatum",
+            "ausleihe_69_rueckgabedatum"
+          ]
+        },
+        {
+          "data_points": [
+            "ausleihe_70_ausleihe_id",
+            "ausleihe_70_buch_id",
+            "ausleihe_70_leser_id",
+            "ausleihe_70_ausleihdatum",
+            "ausleihe_70_rueckgabedatum"
+          ]
+        },
+        {
+          "data_points": [
+            "ausleihe_71_ausleihe_id",
+            "ausleihe_71_buch_id",
+            "ausleihe_71_leser_id",
+            "ausleihe_71_ausleihdatum",
+            "ausleihe_71_rueckgabedatum"
+          ]
+        },
+        {
+          "data_points": [
+            "ausleihe_72_ausleihe_id",
+            "ausleihe_72_buch_id",
+            "ausleihe_72_leser_id",
+            "ausleihe_72_ausleihdatum",
+            "ausleihe_72_rueckgabedatum"
+          ]
+        },
+        {
+          "data_points": [
+            "ausleihe_73_ausleihe_id",
+            "ausleihe_73_buch_id",
+            "ausleihe_73_leser_id",
+            "ausleihe_73_ausleihdatum",
+            "ausleihe_73_rueckgabedatum"
+          ]
+        },
+        {
+          "data_points": [
+            "ausleihe_74_ausleihe_id",
+            "ausleihe_74_buch_id",
+            "ausleihe_74_leser_id",
+            "ausleihe_74_ausleihdatum",
+            "ausleihe_74_rueckgabedatum"
+          ]
+        },
+        {
+          "data_points": [
+            "ausleihe_75_ausleihe_id",
+            "ausleihe_75_buch_id",
+            "ausleihe_75_leser_id",
+            "ausleihe_75_ausleihdatum",
+            "ausleihe_75_rueckgabedatum"
+          ]
+        },
+        {
+          "data_points": [
+            "ausleihe_76_ausleihe_id",
+            "ausleihe_76_buch_id",
+            "ausleihe_76_leser_id",
+            "ausleihe_76_ausleihdatum",
+            "ausleihe_76_rueckgabedatum"
+          ]
+        },
+        {
+          "data_points": [
+            "ausleihe_77_ausleihe_id",
+            "ausleihe_77_buch_id",
+            "ausleihe_77_leser_id",
+            "ausleihe_77_ausleihdatum",
+            "ausleihe_77_rueckgabedatum"
+          ]
+        },
+        {
+          "data_points": [
+            "ausleihe_78_ausleihe_id",
+            "ausleihe_78_buch_id",
+            "ausleihe_78_leser_id",
+            "ausleihe_78_ausleihdatum",
+            "ausleihe_78_rueckgabedatum"
+          ]
+        },
+        {
+          "data_points": [
+            "ausleihe_79_ausleihe_id",
+            "ausleihe_79_buch_id",
+            "ausleihe_79_leser_id",
+            "ausleihe_79_ausleihdatum",
+            "ausleihe_79_rueckgabedatum"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "autor",
+      "attributes": [
+        {
+          "name": "autor_id",
+          "type": "INT",
+          "primary_key": true
+        },
+        {
+          "name": "vorname",
+          "type": "VARCHAR",
+          "x": 50
+        },
+        {
+          "name": "nachname",
+          "type": "VARCHAR",
+          "x": 50
+        },
+        {
+          "name": "geburtsdatum",
+          "type": "DATE"
+        },
+        {
+          "name": "nationalitaet",
+          "type": "VARCHAR",
+          "x": 50
+        }
+      ],
+      "data_entries": [
+        {
+          "data_points": [
+            "autor_0_autor_id",
+            "autor_0_vorname",
+            "autor_0_nachname",
+            "autor_0_geburtsdatum",
+            "autor_0_nationalitaet"
+          ]
+        },
+        {
+          "data_points": [
+            "autor_1_autor_id",
+            "autor_1_vorname",
+            "autor_1_nachname",
+            "autor_1_geburtsdatum",
+            "autor_1_nationalitaet"
+          ]
+        },
+        {
+          "data_points": [
+            "autor_2_autor_id",
+            "autor_2_vorname",
+            "autor_2_nachname",
+            "autor_2_geburtsdatum",
+            "autor_2_nationalitaet"
+          ]
+        },
+        {
+          "data_points": [
+            "autor_3_autor_id",
+            "autor_3_vorname",
+            "autor_3_nachname",
+            "autor_3_geburtsdatum",
+            "autor_3_nationalitaet"
+          ]
+        },
+        {
+          "data_points": [
+            "autor_4_autor_id",
+            "autor_4_vorname",
+            "autor_4_nachname",
+            "autor_4_geburtsdatum",
+            "autor_4_nationalitaet"
+          ]
+        },
+        {
+          "data_points": [
+            "autor_5_autor_id",
+            "autor_5_vorname",
+            "autor_5_nachname",
+            "autor_5_geburtsdatum",
+            "autor_5_nationalitaet"
+          ]
+        },
+        {
+          "data_points": [
+            "autor_6_autor_id",
+            "autor_6_vorname",
+            "autor_6_nachname",
+            "autor_6_geburtsdatum",
+            "autor_6_nationalitaet"
+          ]
+        },
+        {
+          "data_points": [
+            "autor_7_autor_id",
+            "autor_7_vorname",
+            "autor_7_nachname",
+            "autor_7_geburtsdatum",
+            "autor_7_nationalitaet"
+          ]
+        },
+        {
+          "data_points": [
+            "autor_8_autor_id",
+            "autor_8_vorname",
+            "autor_8_nachname",
+            "autor_8_geburtsdatum",
+            "autor_8_nationalitaet"
+          ]
+        },
+        {
+          "data_points": [
+            "autor_9_autor_id",
+            "autor_9_vorname",
+            "autor_9_nachname",
+            "autor_9_geburtsdatum",
+            "autor_9_nationalitaet"
+          ]
+        },
+        {
+          "data_points": [
+            "autor_10_autor_id",
+            "autor_10_vorname",
+            "autor_10_nachname",
+            "autor_10_geburtsdatum",
+            "autor_10_nationalitaet"
+          ]
+        },
+        {
+          "data_points": [
+            "autor_11_autor_id",
+            "autor_11_vorname",
+            "autor_11_nachname",
+            "autor_11_geburtsdatum",
+            "autor_11_nationalitaet"
+          ]
+        },
+        {
+          "data_points": [
+            "autor_12_autor_id",
+            "autor_12_vorname",
+            "autor_12_nachname",
+            "autor_12_geburtsdatum",
+            "autor_12_nationalitaet"
+          ]
+        },
+        {
+          "data_points": [
+            "autor_13_autor_id",
+            "autor_13_vorname",
+            "autor_13_nachname",
+            "autor_13_geburtsdatum",
+            "autor_13_nationalitaet"
+          ]
+        },
+        {
+          "data_points": [
+            "autor_14_autor_id",
+            "autor_14_vorname",
+            "autor_14_nachname",
+            "autor_14_geburtsdatum",
+            "autor_14_nationalitaet"
+          ]
+        },
+        {
+          "data_points": [
+            "autor_15_autor_id",
+            "autor_15_vorname",
+            "autor_15_nachname",
+            "autor_15_geburtsdatum",
+            "autor_15_nationalitaet"
+          ]
+        },
+        {
+          "data_points": [
+            "autor_16_autor_id",
+            "autor_16_vorname",
+            "autor_16_nachname",
+            "autor_16_geburtsdatum",
+            "autor_16_nationalitaet"
+          ]
+        },
+        {
+          "data_points": [
+            "autor_17_autor_id",
+            "autor_17_vorname",
+            "autor_17_nachname",
+            "autor_17_geburtsdatum",
+            "autor_17_nationalitaet"
+          ]
+        },
+        {
+          "data_points": [
+            "autor_18_autor_id",
+            "autor_18_vorname",
+            "autor_18_nachname",
+            "autor_18_geburtsdatum",
+            "autor_18_nationalitaet"
+          ]
+        },
+        {
+          "data_points": [
+            "autor_19_autor_id",
+            "autor_19_vorname",
+            "autor_19_nachname",
+            "autor_19_geburtsdatum",
+            "autor_19_nationalitaet"
+          ]
+        },
+        {
+          "data_points": [
+            "autor_20_autor_id",
+            "autor_20_vorname",
+            "autor_20_nachname",
+            "autor_20_geburtsdatum",
+            "autor_20_nationalitaet"
+          ]
+        },
+        {
+          "data_points": [
+            "autor_21_autor_id",
+            "autor_21_vorname",
+            "autor_21_nachname",
+            "autor_21_geburtsdatum",
+            "autor_21_nationalitaet"
+          ]
+        },
+        {
+          "data_points": [
+            "autor_22_autor_id",
+            "autor_22_vorname",
+            "autor_22_nachname",
+            "autor_22_geburtsdatum",
+            "autor_22_nationalitaet"
+          ]
+        },
+        {
+          "data_points": [
+            "autor_23_autor_id",
+            "autor_23_vorname",
+            "autor_23_nachname",
+            "autor_23_geburtsdatum",
+            "autor_23_nationalitaet"
+          ]
+        },
+        {
+          "data_points": [
+            "autor_24_autor_id",
+            "autor_24_vorname",
+            "autor_24_nachname",
+            "autor_24_geburtsdatum",
+            "autor_24_nationalitaet"
+          ]
+        },
+        {
+          "data_points": [
+            "autor_25_autor_id",
+            "autor_25_vorname",
+            "autor_25_nachname",
+            "autor_25_geburtsdatum",
+            "autor_25_nationalitaet"
+          ]
+        },
+        {
+          "data_points": [
+            "autor_26_autor_id",
+            "autor_26_vorname",
+            "autor_26_nachname",
+            "autor_26_geburtsdatum",
+            "autor_26_nationalitaet"
+          ]
+        },
+        {
+          "data_points": [
+            "autor_27_autor_id",
+            "autor_27_vorname",
+            "autor_27_nachname",
+            "autor_27_geburtsdatum",
+            "autor_27_nationalitaet"
+          ]
+        },
+        {
+          "data_points": [
+            "autor_28_autor_id",
+            "autor_28_vorname",
+            "autor_28_nachname",
+            "autor_28_geburtsdatum",
+            "autor_28_nationalitaet"
+          ]
+        },
+        {
+          "data_points": [
+            "autor_29_autor_id",
+            "autor_29_vorname",
+            "autor_29_nachname",
+            "autor_29_geburtsdatum",
+            "autor_29_nationalitaet"
+          ]
+        },
+        {
+          "data_points": [
+            "autor_30_autor_id",
+            "autor_30_vorname",
+            "autor_30_nachname",
+            "autor_30_geburtsdatum",
+            "autor_30_nationalitaet"
+          ]
+        },
+        {
+          "data_points": [
+            "autor_31_autor_id",
+            "autor_31_vorname",
+            "autor_31_nachname",
+            "autor_31_geburtsdatum",
+            "autor_31_nationalitaet"
+          ]
+        },
+        {
+          "data_points": [
+            "autor_32_autor_id",
+            "autor_32_vorname",
+            "autor_32_nachname",
+            "autor_32_geburtsdatum",
+            "autor_32_nationalitaet"
+          ]
+        },
+        {
+          "data_points": [
+            "autor_33_autor_id",
+            "autor_33_vorname",
+            "autor_33_nachname",
+            "autor_33_geburtsdatum",
+            "autor_33_nationalitaet"
+          ]
+        },
+        {
+          "data_points": [
+            "autor_34_autor_id",
+            "autor_34_vorname",
+            "autor_34_nachname",
+            "autor_34_geburtsdatum",
+            "autor_34_nationalitaet"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "verlag",
+      "attributes": [
+        {
+          "name": "verlag_id",
+          "type": "INT",
+          "primary_key": true
+        },
+        {
+          "name": "name",
+          "type": "VARCHAR",
+          "x": 100
+        },
+        {
+          "name": "stadt",
+          "type": "VARCHAR",
+          "x": 100
+        },
+        {
+          "name": "gruendungsjahr",
+          "type": "YEAR"
+        },
+        {
+          "name": "webseite",
+          "type": "VARCHAR",
+          "x": 200
+        }
+      ],
+      "data_entries": [
+        {
+          "data_points": [
+            "verlag_0_verlag_id",
+            "verlag_0_name",
+            "verlag_0_stadt",
+            "verlag_0_gruendungsjahr",
+            "verlag_0_webseite"
+          ]
+        },
+        {
+          "data_points": [
+            "verlag_1_verlag_id",
+            "verlag_1_name",
+            "verlag_1_stadt",
+            "verlag_1_gruendungsjahr",
+            "verlag_1_webseite"
+          ]
+        },
+        {
+          "data_points": [
+            "verlag_2_verlag_id",
+            "verlag_2_name",
+            "verlag_2_stadt",
+            "verlag_2_gruendungsjahr",
+            "verlag_2_webseite"
+          ]
+        },
+        {
+          "data_points": [
+            "verlag_3_verlag_id",
+            "verlag_3_name",
+            "verlag_3_stadt",
+            "verlag_3_gruendungsjahr",
+            "verlag_3_webseite"
+          ]
+        },
+        {
+          "data_points": [
+            "verlag_4_verlag_id",
+            "verlag_4_name",
+            "verlag_4_stadt",
+            "verlag_4_gruendungsjahr",
+            "verlag_4_webseite"
+          ]
+        },
+        {
+          "data_points": [
+            "verlag_5_verlag_id",
+            "verlag_5_name",
+            "verlag_5_stadt",
+            "verlag_5_gruendungsjahr",
+            "verlag_5_webseite"
+          ]
+        },
+        {
+          "data_points": [
+            "verlag_6_verlag_id",
+            "verlag_6_name",
+            "verlag_6_stadt",
+            "verlag_6_gruendungsjahr",
+            "verlag_6_webseite"
+          ]
+        },
+        {
+          "data_points": [
+            "verlag_7_verlag_id",
+            "verlag_7_name",
+            "verlag_7_stadt",
+            "verlag_7_gruendungsjahr",
+            "verlag_7_webseite"
+          ]
+        },
+        {
+          "data_points": [
+            "verlag_8_verlag_id",
+            "verlag_8_name",
+            "verlag_8_stadt",
+            "verlag_8_gruendungsjahr",
+            "verlag_8_webseite"
+          ]
+        },
+        {
+          "data_points": [
+            "verlag_9_verlag_id",
+            "verlag_9_name",
+            "verlag_9_stadt",
+            "verlag_9_gruendungsjahr",
+            "verlag_9_webseite"
+          ]
+        },
+        {
+          "data_points": [
+            "verlag_10_verlag_id",
+            "verlag_10_name",
+            "verlag_10_stadt",
+            "verlag_10_gruendungsjahr",
+            "verlag_10_webseite"
+          ]
+        },
+        {
+          "data_points": [
+            "verlag_11_verlag_id",
+            "verlag_11_name",
+            "verlag_11_stadt",
+            "verlag_11_gruendungsjahr",
+            "verlag_11_webseite"
+          ]
+        },
+        {
+          "data_points": [
+            "verlag_12_verlag_id",
+            "verlag_12_name",
+            "verlag_12_stadt",
+            "verlag_12_gruendungsjahr",
+            "verlag_12_webseite"
+          ]
+        },
+        {
+          "data_points": [
+            "verlag_13_verlag_id",
+            "verlag_13_name",
+            "verlag_13_stadt",
+            "verlag_13_gruendungsjahr",
+            "verlag_13_webseite"
+          ]
+        },
+        {
+          "data_points": [
+            "verlag_14_verlag_id",
+            "verlag_14_name",
+            "verlag_14_stadt",
+            "verlag_14_gruendungsjahr",
+            "verlag_14_webseite"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "kategorie",
+      "attributes": [
+        {
+          "name": "kategorie_id",
+          "type": "INT",
+          "primary_key": true
+        },
+        {
+          "name": "name",
+          "type": "VARCHAR",
+          "x": 100
+        },
+        {
+          "name": "beschreibung",
+          "type": "VARCHAR",
+          "x": 255
+        },
+        {
+          "name": "altersempfehlung",
+          "type": "INT",
+          "primary_key": false
+        },
+        {
+          "name": "aktiv",
+          "type": "BOOL",
+          "primary_key": false
+        }
+      ],
+      "data_entries": [
+        {
+          "data_points": [
+            "kategorie_0_kategorie_id",
+            "kategorie_0_name",
+            "kategorie_0_beschreibung",
+            "kategorie_0_altersempfehlung",
+            "kategorie_0_aktiv"
+          ]
+        },
+        {
+          "data_points": [
+            "kategorie_1_kategorie_id",
+            "kategorie_1_name",
+            "kategorie_1_beschreibung",
+            "kategorie_1_altersempfehlung",
+            "kategorie_1_aktiv"
+          ]
+        },
+        {
+          "data_points": [
+            "kategorie_2_kategorie_id",
+            "kategorie_2_name",
+            "kategorie_2_beschreibung",
+            "kategorie_2_altersempfehlung",
+            "kategorie_2_aktiv"
+          ]
+        },
+        {
+          "data_points": [
+            "kategorie_3_kategorie_id",
+            "kategorie_3_name",
+            "kategorie_3_beschreibung",
+            "kategorie_3_altersempfehlung",
+            "kategorie_3_aktiv"
+          ]
+        },
+        {
+          "data_points": [
+            "kategorie_4_kategorie_id",
+            "kategorie_4_name",
+            "kategorie_4_beschreibung",
+            "kategorie_4_altersempfehlung",
+            "kategorie_4_aktiv"
+          ]
+        },
+        {
+          "data_points": [
+            "kategorie_5_kategorie_id",
+            "kategorie_5_name",
+            "kategorie_5_beschreibung",
+            "kategorie_5_altersempfehlung",
+            "kategorie_5_aktiv"
+          ]
+        },
+        {
+          "data_points": [
+            "kategorie_6_kategorie_id",
+            "kategorie_6_name",
+            "kategorie_6_beschreibung",
+            "kategorie_6_altersempfehlung",
+            "kategorie_6_aktiv"
+          ]
+        },
+        {
+          "data_points": [
+            "kategorie_7_kategorie_id",
+            "kategorie_7_name",
+            "kategorie_7_beschreibung",
+            "kategorie_7_altersempfehlung",
+            "kategorie_7_aktiv"
+          ]
+        },
+        {
+          "data_points": [
+            "kategorie_8_kategorie_id",
+            "kategorie_8_name",
+            "kategorie_8_beschreibung",
+            "kategorie_8_altersempfehlung",
+            "kategorie_8_aktiv"
+          ]
+        },
+        {
+          "data_points": [
+            "kategorie_9_kategorie_id",
+            "kategorie_9_name",
+            "kategorie_9_beschreibung",
+            "kategorie_9_altersempfehlung",
+            "kategorie_9_aktiv"
+          ]
+        },
+        {
+          "data_points": [
+            "kategorie_10_kategorie_id",
+            "kategorie_10_name",
+            "kategorie_10_beschreibung",
+            "kategorie_10_altersempfehlung",
+            "kategorie_10_aktiv"
+          ]
+        },
+        {
+          "data_points": [
+            "kategorie_11_kategorie_id",
+            "kategorie_11_name",
+            "kategorie_11_beschreibung",
+            "kategorie_11_altersempfehlung",
+            "kategorie_11_aktiv"
+          ]
+        },
+        {
+          "data_points": [
+            "kategorie_12_kategorie_id",
+            "kategorie_12_name",
+            "kategorie_12_beschreibung",
+            "kategorie_12_altersempfehlung",
+            "kategorie_12_aktiv"
+          ]
+        },
+        {
+          "data_points": [
+            "kategorie_13_kategorie_id",
+            "kategorie_13_name",
+            "kategorie_13_beschreibung",
+            "kategorie_13_altersempfehlung",
+            "kategorie_13_aktiv"
+          ]
+        },
+        {
+          "data_points": [
+            "kategorie_14_kategorie_id",
+            "kategorie_14_name",
+            "kategorie_14_beschreibung",
+            "kategorie_14_altersempfehlung",
+            "kategorie_14_aktiv"
+          ]
+        },
+        {
+          "data_points": [
+            "kategorie_15_kategorie_id",
+            "kategorie_15_name",
+            "kategorie_15_beschreibung",
+            "kategorie_15_altersempfehlung",
+            "kategorie_15_aktiv"
+          ]
+        },
+        {
+          "data_points": [
+            "kategorie_16_kategorie_id",
+            "kategorie_16_name",
+            "kategorie_16_beschreibung",
+            "kategorie_16_altersempfehlung",
+            "kategorie_16_aktiv"
+          ]
+        },
+        {
+          "data_points": [
+            "kategorie_17_kategorie_id",
+            "kategorie_17_name",
+            "kategorie_17_beschreibung",
+            "kategorie_17_altersempfehlung",
+            "kategorie_17_aktiv"
+          ]
+        },
+        {
+          "data_points": [
+            "kategorie_18_kategorie_id",
+            "kategorie_18_name",
+            "kategorie_18_beschreibung",
+            "kategorie_18_altersempfehlung",
+            "kategorie_18_aktiv"
+          ]
+        },
+        {
+          "data_points": [
+            "kategorie_19_kategorie_id",
+            "kategorie_19_name",
+            "kategorie_19_beschreibung",
+            "kategorie_19_altersempfehlung",
+            "kategorie_19_aktiv"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "buch_autor",
+      "attributes": [
+        {
+          "name": "buch_id",
+          "type": "INT",
+          "primary_key": true,
+          "foreign_key": true,
+          "foreign_ref_table_name": "buch",
+          "foreign_ref_attribute_name": "buch_id"
+        },
+        {
+          "name": "autor_id",
+          "type": "INT",
+          "primary_key": true,
+          "foreign_key": true,
+          "foreign_ref_table_name": "autor",
+          "foreign_ref_attribute_name": "autor_id"
+        }
+      ],
+      "data_entries": [
+        {
+          "data_points": [
+            "buch_autor_0_buch_id",
+            "buch_autor_0_autor_id"
+          ]
+        },
+        {
+          "data_points": [
+            "buch_autor_1_buch_id",
+            "buch_autor_1_autor_id"
+          ]
+        },
+        {
+          "data_points": [
+            "buch_autor_2_buch_id",
+            "buch_autor_2_autor_id"
+          ]
+        },
+        {
+          "data_points": [
+            "buch_autor_3_buch_id",
+            "buch_autor_3_autor_id"
+          ]
+        },
+        {
+          "data_points": [
+            "buch_autor_4_buch_id",
+            "buch_autor_4_autor_id"
+          ]
+        },
+        {
+          "data_points": [
+            "buch_autor_5_buch_id",
+            "buch_autor_5_autor_id"
+          ]
+        },
+        {
+          "data_points": [
+            "buch_autor_6_buch_id",
+            "buch_autor_6_autor_id"
+          ]
+        },
+        {
+          "data_points": [
+            "buch_autor_7_buch_id",
+            "buch_autor_7_autor_id"
+          ]
+        },
+        {
+          "data_points": [
+            "buch_autor_8_buch_id",
+            "buch_autor_8_autor_id"
+          ]
+        },
+        {
+          "data_points": [
+            "buch_autor_9_buch_id",
+            "buch_autor_9_autor_id"
+          ]
+        },
+        {
+          "data_points": [
+            "buch_autor_10_buch_id",
+            "buch_autor_10_autor_id"
+          ]
+        },
+        {
+          "data_points": [
+            "buch_autor_11_buch_id",
+            "buch_autor_11_autor_id"
+          ]
+        },
+        {
+          "data_points": [
+            "buch_autor_12_buch_id",
+            "buch_autor_12_autor_id"
+          ]
+        },
+        {
+          "data_points": [
+            "buch_autor_13_buch_id",
+            "buch_autor_13_autor_id"
+          ]
+        },
+        {
+          "data_points": [
+            "buch_autor_14_buch_id",
+            "buch_autor_14_autor_id"
+          ]
+        },
+        {
+          "data_points": [
+            "buch_autor_15_buch_id",
+            "buch_autor_15_autor_id"
+          ]
+        },
+        {
+          "data_points": [
+            "buch_autor_16_buch_id",
+            "buch_autor_16_autor_id"
+          ]
+        },
+        {
+          "data_points": [
+            "buch_autor_17_buch_id",
+            "buch_autor_17_autor_id"
+          ]
+        },
+        {
+          "data_points": [
+            "buch_autor_18_buch_id",
+            "buch_autor_18_autor_id"
+          ]
+        },
+        {
+          "data_points": [
+            "buch_autor_19_buch_id",
+            "buch_autor_19_autor_id"
+          ]
+        },
+        {
+          "data_points": [
+            "buch_autor_20_buch_id",
+            "buch_autor_20_autor_id"
+          ]
+        },
+        {
+          "data_points": [
+            "buch_autor_21_buch_id",
+            "buch_autor_21_autor_id"
+          ]
+        },
+        {
+          "data_points": [
+            "buch_autor_22_buch_id",
+            "buch_autor_22_autor_id"
+          ]
+        },
+        {
+          "data_points": [
+            "buch_autor_23_buch_id",
+            "buch_autor_23_autor_id"
+          ]
+        },
+        {
+          "data_points": [
+            "buch_autor_24_buch_id",
+            "buch_autor_24_autor_id"
+          ]
+        },
+        {
+          "data_points": [
+            "buch_autor_25_buch_id",
+            "buch_autor_25_autor_id"
+          ]
+        },
+        {
+          "data_points": [
+            "buch_autor_26_buch_id",
+            "buch_autor_26_autor_id"
+          ]
+        },
+        {
+          "data_points": [
+            "buch_autor_27_buch_id",
+            "buch_autor_27_autor_id"
+          ]
+        },
+        {
+          "data_points": [
+            "buch_autor_28_buch_id",
+            "buch_autor_28_autor_id"
+          ]
+        },
+        {
+          "data_points": [
+            "buch_autor_29_buch_id",
+            "buch_autor_29_autor_id"
+          ]
+        },
+        {
+          "data_points": [
+            "buch_autor_30_buch_id",
+            "buch_autor_30_autor_id"
+          ]
+        },
+        {
+          "data_points": [
+            "buch_autor_31_buch_id",
+            "buch_autor_31_autor_id"
+          ]
+        },
+        {
+          "data_points": [
+            "buch_autor_32_buch_id",
+            "buch_autor_32_autor_id"
+          ]
+        },
+        {
+          "data_points": [
+            "buch_autor_33_buch_id",
+            "buch_autor_33_autor_id"
+          ]
+        },
+        {
+          "data_points": [
+            "buch_autor_34_buch_id",
+            "buch_autor_34_autor_id"
+          ]
+        },
+        {
+          "data_points": [
+            "buch_autor_35_buch_id",
+            "buch_autor_35_autor_id"
+          ]
+        },
+        {
+          "data_points": [
+            "buch_autor_36_buch_id",
+            "buch_autor_36_autor_id"
+          ]
+        },
+        {
+          "data_points": [
+            "buch_autor_37_buch_id",
+            "buch_autor_37_autor_id"
+          ]
+        },
+        {
+          "data_points": [
+            "buch_autor_38_buch_id",
+            "buch_autor_38_autor_id"
+          ]
+        },
+        {
+          "data_points": [
+            "buch_autor_39_buch_id",
+            "buch_autor_39_autor_id"
+          ]
+        }
+      ]
+    }
+  ]
+}

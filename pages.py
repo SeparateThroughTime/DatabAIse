@@ -32,6 +32,7 @@ class Pages(StrEnum):
     CREATE_DATABASE = "create_database"
     UPLOAD_DATABASE = "upload_database"
     TOKEN_TRACKER = "token_tracker"
+    TEST_AGENTS = "test_agents"
 
 import logger_module
 
@@ -291,6 +292,8 @@ from db_generation import (
     upload_page,
 )
 from licenses import licenses
+from test_databaise_agents import TestDatabAIseAgentsPage
+from token_usage_page import TokenUsagePage
 
 PRETEST_LINK: str = "https://cryptpad.fr/form/#/2/form/view/rEpyzVy1ixXJbHELucLHyHNXjWjd9ByDePDkkDOu2C0/"
 POSTTEST_LINK: str = "https://cryptpad.fr/form/#/2/form/view/v1pD9HRuMrT9mytSd2yxBCkn9T6rXGQCr21Pndo-Lk8/"
@@ -309,6 +312,7 @@ _PAGE_LINKS_EXPERIMENTAL_GROUP = {
     Pages.CREATE_DATABASE: "/a/Datenbank",
     Pages.UPLOAD_DATABASE: "/a/Upload",
     Pages.TOKEN_TRACKER: "/a/KI-Nutzung",
+    Pages.TEST_AGENTS: "/a/Agent-Test"
 }
 
 _PAGE_LINKS_CONTROL_GROUP = {
@@ -330,6 +334,7 @@ _PAGE_TITLE = {
     Pages.CREATE_DATABASE: "Finalisierung",
     Pages.UPLOAD_DATABASE: "Upload",
     Pages.TOKEN_TRACKER: "KI-Nutzung",
+    Pages.TEST_AGENTS: "Agent-Test",
 }
 
 
@@ -454,9 +459,11 @@ def _b_licenses(client: Client) -> None:
 
 @ui.page(_PAGE_LINKS_EXPERIMENTAL_GROUP[Pages.TOKEN_TRACKER])
 def _a_token_tracker(client: Client) -> None:
-    from token_usage_page import TokenUsagePage
-
     TokenUsagePage(client=client)
+
+@ui.page(_PAGE_LINKS_EXPERIMENTAL_GROUP[Pages.TEST_AGENTS])
+def _a_test_agents(client: Client) -> None:
+    TestDatabAIseAgentsPage(client=client)
 
 
 @ui.page(_PAGE_LINKS_EXPERIMENTAL_GROUP[Pages.CHOOSE_ATTRIBUTES])
