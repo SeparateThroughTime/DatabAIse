@@ -47,7 +47,6 @@ class CoursePage(pages.Page):
     def __init__(self, control_group: bool=False, client: Client | None=None):
         super().__init__(control_group= control_group, client=client)
         self._database_instance: Connection
-        self._sql_errors: list[tuple[str, DatabaseError]]
 
         self._sql_string: str
         self._database_structure: DatabaseStructure3
@@ -97,18 +96,7 @@ class CoursePage(pages.Page):
         self._course_template \
             = CourseTemplate.model_validate_json(pages.load_user_storage("course_template", str))
 
-        logger.debug(f"Creating virtual database with SQL file:\n{self._sql_string}")
-        self._database_instance = sqlite3.connect(":memory:")
-        self._sql_errors = []
-        for query in self._sql_string.splitlines()[2:]:
-            try:
-                self._database_instance.execute(query)
-            except DatabaseError as e:
-                # raising error here would lead to error on page loading. Sql errors are mostly due to an error of
-                # AI content. The error is raised later, so the user will get a notification but can proceed if possible.
-                self._sql_errors.append((query, e))
-        self._database_instance.commit()
-        logger.info("Virtual database connected.")
+        self._database_instance = databaise.create_virtual_database(self._sql_string)
 
         ui.keyboard(on_key=self._handle_key)
         with pages.MainCard():
@@ -345,21 +333,6 @@ class CoursePage(pages.Page):
 
     async def _generate_course(self) -> None:
         """Start prompt and update page afterward."""
-
-        if self._sql_errors:
-            with ui.dialog() as dialog, ui.card(), ui.column():
-                ui.markdown("Fehler beim Laden der Datenbank")
-                ui.restructured_text("Ein oder mehrere Fehler sind beim Ausführen der SQL-Datei aufgetreten. "
-                                     "Vermutlich liegt dies an einem Fehler der KI während dem Erstellen der "
-                                     "Datenbank. "
-                                     "Die könnte sich auf die Funktionsweise des Kurses auswirken. "
-                                     "Falls es zu schwerwiegenden Problemen kommt, muss eine neue Datenbank generiert "
-                                     "werden.\n\n"
-                                     "Fehler:")
-                for query, error in self._sql_errors:
-                    pages.ErrorLabel(f"Query: '{query}'\nError: '{error}'")
-                ui.button("Ok :(", on_click=dialog.close)
-            await dialog.open()
 
         app.storage.user["courses"][self._course_name] = {}
         logger.info("Start AI call for sample solutions.")

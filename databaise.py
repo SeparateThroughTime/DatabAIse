@@ -16,10 +16,13 @@ from pathlib import Path
 from typing import cast, overload
 
 from agents import Agent, ModelSettings, Runner, RunResult, Usage
+from nicegui import ui
 from openai.types import Reasoning
+import pandas
 
 import logger_module
 import pages
+from data_conversion import database_structure
 from base_models import (
     ORPHANED_MAX,
     ORPHANED_MIN,
@@ -48,6 +51,37 @@ async def _run_agent(agent: Agent[object], prompt: str) -> RunResult:
     result = await Runner.run(agent, prompt)
     _record_token_usage(agent.name, str(agent.model), result.context_wrapper.usage)
     return result
+
+
+def create_virtual_database(sql_string: str) -> sqlite3.Connection:
+    logger.debug(f"Creating virtual database with SQL file:\n{sql_string}")
+    database_instance = sqlite3.connect(":memory:")
+    sql_errors: list[tuple[str, sqlite3.DatabaseError]] = []
+    for query in sql_string.splitlines()[2:]:
+        try:
+            database_instance.execute(query)
+        except sqlite3.DatabaseError as e:
+            # raising error here would lead to error on page loading. Sql errors are mostly due to an error of
+            # AI content. The error is raised later, so the user will get a notification but can proceed if possible.
+            sql_errors.append((query, e))
+    database_instance.commit()
+    logger.info("Virtual database connected.")
+
+    if sql_errors:
+        with ui.dialog() as dialog, ui.card(), ui.column():
+            ui.markdown("Fehler beim Laden der Datenbank")
+            ui.restructured_text("Ein oder mehrere Fehler sind beim Ausführen der SQL-Datei aufgetreten. "
+                                    "Vermutlich liegt dies an einem Fehler der KI während dem Erstellen der "
+                                    "Datenbank. "
+                                    "Die könnte sich auf die Funktionsweise des Kurses auswirken. "
+                                    "Falls es zu schwerwiegenden Problemen kommt, muss eine neue Datenbank generiert "
+                                    "werden.\n\n"
+                                    "Fehler:")
+            for query, error in sql_errors:
+                pages.ErrorLabel(f"Query: '{query}'\nError: '{error}'")
+            ui.button("Ok :(", on_click=dialog.close)
+        dialog.open()
+    return database_instance
 
 
 def _record_token_usage(
@@ -148,8 +182,89 @@ async def course_create_sample_solutions(database: DatabaseStructure3, course_te
     result = await _run_agent(_course_create_sample_solutions_agent,
                               f"Generate sample solutions for database: {database.model_dump_json()} with the "
                               f"abstract SQL queries: {course_template.model_dump_json()}.")
+    sample_solutions: CourseTemplate = result.final_output
     logger.debug(f"_course_create_sample_solutions_agent produced:\n{result.final_output.model_dump_json(indent=2)}")
+    await test_sample_solutions(sample_solutions, database)
     return result.final_output
+
+
+_course_repair_exercise_agent = Agent(
+    name="query repair",
+    instructions="""You get a database and a list of sql queries with the errors when running them. Fix each query with
+                    as few changes as possible.""",
+    model=_SIMPLE_MODEL,
+    model_settings=ModelSettings(
+        reasoning=Reasoning(
+            context="current_turn",
+            effort="none"
+        )
+    ),
+    output_type=list[str]
+)
+
+_course_repair_exercise_result_agent = Agent(
+    name="query result repair",
+    instructions="""You get a database and a list of sql queries with empty results. Fix each query with
+                    as few changes as possible so that it returns at least one entry.""",
+    model=_SIMPLE_MODEL,
+    model_settings=ModelSettings(
+        reasoning=Reasoning(
+            context="current_turn",
+            effort="none"
+        )
+    ),
+    output_type=list[str]
+)
+
+
+async def test_sample_solutions(sample_solutions: CourseTemplate, database: DatabaseStructure3) -> None:
+    sql_string = database_structure.db_structure_3_to_sql(database)
+    database_instance = create_virtual_database(sql_string)
+    faulty_queries: list[tuple[int, str, str | None]]
+    max_attempts = 3
+    for attempts in range(max_attempts + 1):
+        faulty_queries = []
+        for index, exercise_solution in enumerate(sample_solutions.exercise_solutions):
+            try:
+                pandas.read_sql_query(exercise_solution.sql_query, database_instance) # pyright: ignore[reportUnknownMemberType]
+            except pandas.errors.DatabaseError as e:
+                faulty_queries.append((index, exercise_solution.sql_query, str(e)))
+
+        if not faulty_queries:
+            break
+        if attempts >= max_attempts:
+            raise RuntimeError(f"Exercise repair agent still produced queries that result in errors after "
+                               f"{max_attempts} attempts.")
+
+        repaired_queries = (await _run_agent(_course_repair_exercise_agent,
+                                f"database: {database.model_dump_json()}\n"
+                                f"queries with errors: "
+                                f"{[f'{query}: {error}' for _, query, error in faulty_queries]}")).final_output
+        assert len(faulty_queries) != len(repaired_queries)
+        for (index, _, _), repaired_query in zip(faulty_queries, repaired_queries):
+            sample_solutions.exercise_solutions[index].sql_query = repaired_query
+
+    for attempts in range(max_attempts + 1):
+        faulty_queries = []
+        for index, exercise_solution in enumerate(sample_solutions.exercise_solutions):
+            result = pandas.read_sql_query(exercise_solution.sql_query, database_instance) # pyright: ignore[reportUnknownMemberType]
+            if result.columns.size == 0:
+                faulty_queries.append((index, exercise_solution.sql_query, None))
+
+        if not faulty_queries:
+            break
+        if attempts >= max_attempts:
+            raise RuntimeError(f"Exercise result repair agent still produced queries with empty results after "
+                               f"{max_attempts} attempts.")
+        
+        repaired_queries = (await _run_agent(_course_repair_exercise_result_agent,
+                                        f"database: {database.model_dump_json()}\n"
+                                        f"queries: {[f'{query}' for _, query, _ in faulty_queries]}")).final_output
+        assert len(faulty_queries) != len(repaired_queries)
+        for (index, _, _), repaired_query in zip(faulty_queries, repaired_queries):
+            sample_solutions.exercise_solutions[index].sql_query = repaired_query
+
+
 
 
 _course_create_story_agent = Agent(
