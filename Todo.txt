@@ -4,7 +4,6 @@ JavaScript response 1s in course_page
 - Shortcuts
 
 - Attribute durchklicken?
-- Dynamisch Anzahl Tabellen für Kurse
 
-- Voname/Nachname Dictionary zum Verhindern von DSGVO stuff
+- Voname/Nachname Dictionary zum Verhindern von DSGVO stuff: Deutscher check
 - AI help button?

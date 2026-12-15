@@ -6,6 +6,7 @@ from nicegui.elements.input import Input
 from nicegui.elements.textarea import Textarea
 
 import pages
+import sensitive_data
 
 
 class ChooseTopicPage(pages.Page):
@@ -64,6 +65,12 @@ class ChooseTopicPage(pages.Page):
                 ui.label("Bitte gib ein Thema für die Datenbank an.")
                 ui.button("Ok", on_click=dialog.close)
             dialog.open()
+            return
+
+        if sensitive_data.check_sensitive_inputs([
+            ("Thema", str(self._topic_input.value or "")),
+            ("Zusätzliche Beschreibung", str(self._topic_context_input.value or "")),
+        ]):
             return
 
         self.navigate_to(pages.Pages.CHOOSE_TABLES, prompt=True)
