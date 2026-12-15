@@ -57,7 +57,13 @@ class ChooseTablesPage(pages.Page):
 
 
     async def _start_prompt(self) -> None:
-        self._database = await databaise.db_create_tables(self._database.topic)
+        build = pages.load_user_storage("database_build", dict[str, Any])
+        topic_context = str(build.get("topic_context", "")).strip()
+
+        self._database = await databaise.db_create_tables(
+            self._database.topic,
+            topic_context=topic_context,
+        )
         await self._tables_ui.refresh()
         self.save_progress()
         self.prompt = False

@@ -6,8 +6,7 @@ JavaScript response 1s in course_page
 - Shortcuts
 
 - Attribute durchklicken?
-- Zu viele Tabellen -> max. 10
-	-> dynamisch für Kurse?
+- Dynamisch Anzahl Tabellen für Kurse
 
 - Voname/Nachname Dictionary zum Verhindern von DSGVO stuff
 - AI help button?

@@ -56,6 +56,9 @@ class InstructionPage(pages.Page):
     def _get_experimental_group_page(self) -> None:
         ui.restructured_text("""Mit dem Tool wirst du Datenbanken zu Themen deiner Wahl mithilfe von KI erstellen.
                                     Zu der Datenbank werden dir entsprechende Aufgaben gestellt.
+                                    Optional kannst du bei der Themenwahl den gemeinten Bereich und wichtige
+                                    Abgrenzungen beschreiben, damit Tabellen und Begriffe besser zu deiner
+                                    Vorstellung passen.
                                     
                                     Falls du bereits eine Datenbank erstellt hast, die du wiederverwenden möchtest,
                                     klicke auf **Lade Datenbank hoch**.

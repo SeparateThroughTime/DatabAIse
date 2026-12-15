@@ -3,6 +3,7 @@ from typing import Any, override
 
 from nicegui import app, events, ui
 from nicegui.elements.input import Input
+from nicegui.elements.textarea import Textarea
 
 import pages
 
@@ -10,6 +11,7 @@ import pages
 class ChooseTopicPage(pages.Page):
 
     _topic_input: Input
+    _topic_context_input: Textarea
 
     def _nav_list_setter(self, val: None):
         self._nav_list = pages.generate_dynamic_db_generation_nav_list(pages.Pages.CHOOSE_TOPIC)
@@ -17,10 +19,9 @@ class ChooseTopicPage(pages.Page):
 
     @override
     def save_progress(self):
-        if not self._topic_input.value:
-            return
-        topic = str(self._topic_input.value or "")
-        app.storage.user["database_build"][pages.Pages.CHOOSE_TOPIC] = topic
+        build = pages.load_user_storage("database_build", dict[str, Any])
+        build[pages.Pages.CHOOSE_TOPIC] = str(self._topic_input.value or "").strip()
+        build["topic_context"] = str(self._topic_context_input.value or "").strip()
 
 
     @override
@@ -31,25 +32,39 @@ class ChooseTopicPage(pages.Page):
             app.storage.user["database_build"] = {}
 
         topic: str | None = None
+        topic_context = ""
         if pages.Pages.CHOOSE_TOPIC in app.storage.user["database_build"]:
-            topic = pages.load_user_storage("database_build", dict[str, Any])[pages.Pages.CHOOSE_TOPIC]
+            build = pages.load_user_storage("database_build", dict[str, Any])
+            topic = build[pages.Pages.CHOOSE_TOPIC]
+            topic_context = str(build.get("topic_context", ""))
 
         with pages.MainCard(), ui.column():
             ui.markdown("Thema der Datenbank")
-            ui.label("Gib zuerst das Thema der Datenbank an.")
-
-            with ui.row():
-                ui.label("Thema:")
-                self._topic_input = ui.input(value=topic, placeholder="Thema der Datenbank")
+            ui.label("Gib das Thema und den gewünschten inhaltlichen Rahmen der Datenbank an.")
+            self._topic_input = ui.input(value=topic, label="Thema", placeholder="z. B. Plattformspiele")
+            self._topic_context_input = ui.textarea(
+                value=topic_context,
+                label="Zusätzliche Beschreibung (optional)",
+                placeholder=("Beschreibe die Welt, den Bereich oder die Perspektive, die gemeint ist, "
+                             "sowie wichtige Begriffe und was nicht dazugehören soll."),
+            ).classes("w-full")
+            ui.label("Wenn ausgefüllt, hilft die Beschreibung dabei, Tabellen und Begriffe genauer vorzuschlagen.")
 
             ui.button("Senden", on_click=lambda: self._next_page())
 
 
-        ui.keyboard(on_key=self._handle_key, ignore=[])
+        ui.keyboard(on_key=self._handle_key, ignore=["textarea"])
 
 
     def _next_page(self) -> None:
         """Saves topic that user chose and redirects to :class:`db_generation.gen_02_choose_tables_page`"""
+
+        if not str(self._topic_input.value or "").strip():
+            with ui.dialog() as dialog, ui.card(), ui.column():
+                ui.label("Bitte gib ein Thema für die Datenbank an.")
+                ui.button("Ok", on_click=dialog.close)
+            dialog.open()
+            return
 
         self.navigate_to(pages.Pages.CHOOSE_TABLES, prompt=True)
 

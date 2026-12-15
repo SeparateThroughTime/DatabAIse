@@ -68,7 +68,13 @@ class TestDatabAIseAgentsPage(pages.Page, MutableMapping[str, Any]):
                 ),
                 "story": ("Story generator", self._run_story_generator),
                 "exercises": ("Exercise generator", self._run_exercise_generator),
-                "tables": ("Table generator", lambda: databaise.db_create_tables(DATABASE0_PRESET.topic)),
+                "tables": (
+                    "Table generator",
+                    lambda: databaise.db_create_tables(
+                        DATABASE0_PRESET.topic,
+                        topic_context="Eine Bibliothek verwaltet ihren Bestand und die Ausleihe ihrer Medien.",
+                    ),
+                ),
                 "attributes": ("Attribute generator", lambda: databaise.db_create_attributes(DATABASE0_PRESET)),
                 "attribute-types": ("Attribute type generator", self._run_attribute_types_generator),
                 "primary-keys": ("Primary key generator", self._run_primary_keys_generator),

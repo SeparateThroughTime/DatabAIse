@@ -7,6 +7,7 @@ The functions for prompting use strings excessively.
 This is because the AI APIs use strings as inputs and return strings.
 Probably a conversion is necessary after using them.
 """
+import json
 import logging
 import os
 import re
@@ -30,10 +31,12 @@ from base_models import (
     UNREFERRED_MAX,
     Course,
     CourseTemplate,
+    DatabaseContext,
     DatabaseStructure0,
     DatabaseStructure1,
     DatabaseStructure2,
     DatabaseStructure3,
+    Table3,
 )
 
 MAX_TABLES: int = 10
@@ -133,9 +136,120 @@ def _record_token_usage(
     finally:
         connection.close()
 
+_db_create_context_agent = Agent(
+    name="database context generator",
+    instructions="""Create a reusable domain-context manifest for the supplied database.
+                 Treat the user's topic description as guidance about the intended domain and preferred details,
+                 not as an exhaustive schema specification or a limit on the database structure.
+                 The user description may be empty. Recognize well-known named topics, such as a named game or
+                 fictional universe, using high-confidence established knowledge; do not mistake these for opaque
+                 identifiers. If the topic is genuinely an opaque identifier, do not pretend its meaning is known.
+                 When an existing context is supplied, preserve its domain direction and refine it with evidence
+                 from the schema.
+                 When schema information is available, use its table names, attribute names, attribute types,
+                 foreign-key relationships, and sample data to refine the context. The schema may be empty before
+                 table generation.
+                 Capture user-mentioned entities, terms, attributes, and values as preferred domain details, but
+                 do not imply that they are the only entities or attributes the database may contain.
+                 Preserve explicitly supplied value sets, such as a user's list of valid colors for an entity.
+                 The database must support varied SQL exercises; note when additional related entities or attributes
+                 may be useful to meet table, data-type, and relationship requirements.
+                 Include concepts and entity categories intrinsic to a recognizable topic when well-established,
+                 without inventing unsupported specific facts.
+                 Define what every table represents and what every existing attribute means in this exact domain.
+                 Capture exact domain vocabulary and any forbidden substitutions or misleading synonyms.
+                 Use 'out_of_scope' only for aspects the user explicitly excludes. Missing schema details or
+                 concepts not yet modeled are unknown, not out of scope; do not list them in 'out_of_scope'.
+                 Treat explicit exclusions as preferences for modeling, not as a reason to omit structures essential
+                 for varied SQL exercises; prefer a suitable domain-related alternative when possible.
+                 Do not infer sensitive personal traits, biographies, or facts beyond the supplied description,
+                 schema, data, and high-confidence knowledge of a recognizable named topic.
+                 Preserve existing table and attribute names exactly. Return no prose.""",
+    model=_COMPLEX_MODEL,
+    model_settings=ModelSettings(
+        reasoning=Reasoning(
+            context="current_turn",
+            effort="medium"
+        )
+    ),
+    output_type=DatabaseContext
+)
+
+
+def _database_context_input(
+    database: DatabaseStructure0 | DatabaseStructure1 | DatabaseStructure2 | DatabaseStructure3,
+    topic_context: str | None = None,
+) -> str:
+    tables: list[dict[str, object]] = []
+    for table in database.tables:
+        if isinstance(table, str):
+            tables.append({"name": table, "attributes": []})
+            continue
+
+        attributes: list[dict[str, object]] = []
+        for attribute in getattr(table, "attributes", []):
+            if isinstance(attribute, str):
+                attributes.append({"name": attribute})
+            else:
+                attributes.append(attribute.model_dump(exclude={"x", "y"}))
+
+        table_entry: dict[str, object] = {
+            "name": table.name,
+            "attributes": attributes,
+        }
+        if isinstance(table, Table3):
+            table_entry["sample_data"] = [
+                entry.data_points for entry in table.data_entries[:5]
+            ]
+        tables.append(table_entry)
+
+    return json.dumps({
+        "topic": database.topic,
+        "user_topic_description": topic_context,
+        "existing_context": database.context.model_dump() if database.context is not None else None,
+        "tables": tables,
+    }, ensure_ascii=False)
+
+
+async def _generate_database_context(
+    database: DatabaseStructure0 | DatabaseStructure1 | DatabaseStructure2 | DatabaseStructure3,
+    topic_context: str | None = None,
+) -> DatabaseContext:
+    result = await _run_agent(
+        _db_create_context_agent,
+        _database_context_input(database, topic_context),
+    )
+    database.context = result.final_output
+    logger.debug(f"_db_create_context_agent produced:\n{result.final_output.model_dump_json(indent=2)}")
+    return result.final_output
+
+
+async def ensure_database_context(
+    database: DatabaseStructure0 | DatabaseStructure1 | DatabaseStructure2 | DatabaseStructure3,
+) -> DatabaseContext:
+    """Generate and attach the database context once, if it is not already present."""
+
+    if not database.tables:
+        raise ValueError("Cannot generate database context before the database has at least one table.")
+    if database.context is not None:
+        return database.context
+
+    return await _generate_database_context(database)
+
+
+def propagate_database_context(
+    source: DatabaseStructure0 | DatabaseStructure1 | DatabaseStructure2 | DatabaseStructure3,
+    target: DatabaseStructure0 | DatabaseStructure1 | DatabaseStructure2 | DatabaseStructure3,
+) -> None:
+    target.context = source.context
+
+
 _course_create_sample_solutions_agent = Agent(
     name="sample solution generator",
     instructions="""Create concrete SQL sample solutions for the provided database.
+                 Follow the supplied database context exactly. Interpret every table, attribute, value,
+                 domain term, and synonym only as defined there. Never introduce an attribute, meaning,
+                 or relationship that is out of scope or absent from the schema.
                  Replace every instruction in square brackets with a valid table name, attribute name, output
                  expression, condition, or SQL clause from the supplied database. Do not invent tables or
                  attributes, add unrelated query features, or change the abstract query's intent.
@@ -179,7 +293,12 @@ async def course_create_sample_solutions(database: DatabaseStructure3, course_te
     :return: Sample solutions for the course.
     """
 
+    if database.context is None:
+        context = await ensure_database_context(database)
+    else:
+        context = await _generate_database_context(database)
     result = await _run_agent(_course_create_sample_solutions_agent,
+                              f"Database context: {context.model_dump_json()}\n"
                               f"Generate sample solutions for database: {database.model_dump_json()} with the "
                               f"abstract SQL queries: {course_template.model_dump_json()}.")
     sample_solutions: CourseTemplate = result.final_output
@@ -270,6 +389,9 @@ async def test_sample_solutions(sample_solutions: CourseTemplate, database: Data
 _course_create_story_agent = Agent(
     name="story generator",
     instructions="""Write a motivating learning scenario for the supplied database topic.
+                 Follow the supplied database context exactly. Use only entities, attributes, values,
+                 vocabulary, and relationships that are established there.
+                 Never introduce out-of-scope facts or replace domain terms with misleading synonyms.
                  Use only the topic and table context that are present in the input.
                  Return exactly one coherent German story of 50 to 100 words.
                  Do not mention SQL, list technical schema names, add a title, or add commentary.""",
@@ -287,6 +409,10 @@ _course_create_story_agent = Agent(
 _course_create_exercise_agent = Agent(
     name="exercise generator",
     instructions="""Generate one German SQL exercise for each concrete solution, preserving the solution order.
+                 Follow the supplied database context exactly. Use the exact names and meanings for every table,
+                 attribute, and domain term. Never substitute a supposedly synonymous term if the context marks
+                 it as misleading or uses that term differently.
+                 Do not invent attributes or facts that are absent from the context or out-of-scope.
                  The 'story' is background context only; use it for motivation and never repeat it wholesale.
                  Compare neighboring exercises as a sequence and give adjacent tasks visibly different learning
                  goals. Do not present a follow-up task as merely selecting or replacing one column unless the
@@ -319,10 +445,17 @@ async def course_create_exercise(sample_solutions: CourseTemplate, database: Dat
     """
 
 
-    story = await _run_agent(_course_create_story_agent, database.model_dump_json())
+    context = await ensure_database_context(database)
+    story = await _run_agent(
+        _course_create_story_agent,
+        f"Database context: {context.model_dump_json()}\nDatabase: {database.model_dump_json()}",
+    )
     logger.debug(f"_course_create_story_agent produced:\n{story.final_output}")
-    result = await _run_agent(_course_create_exercise_agent,f"story: '{story.final_output}'; SQL queries: "
-                                                            f"'{sample_solutions.model_dump_json()}';")
+    result = await _run_agent(
+        _course_create_exercise_agent,
+        f"Database context: {context.model_dump_json()}\n"
+        f"story: '{story.final_output}'; SQL queries: '{sample_solutions.model_dump_json()}';",
+    )
     logger.debug(f"_course_create_exercise_agent produced:\n{result.final_output.model_dump_json(indent=2)}")
     return result.final_output
 
@@ -330,10 +463,23 @@ async def course_create_exercise(sample_solutions: CourseTemplate, database: Dat
 # TODO: Check if conditions are fulfilled.
 _db_create_tables_agent = Agent(
     name="table generator",
-    instructions="""Generate the fewest sensible entity tables for the supplied topic and respect the given
-                 maximum only as a hard limit, not as a target. The final schema must support at least three
-                 reasonable 1-to-many relations, three many-to-many relations, and two recursive relations.
-                 Do not generate junction, logging, audit, or implementation-only tables as entities.
+    instructions="""Generate the smallest coherent set of entity tables that supports varied SQL exercises.
+                 Respect the requested maximum as a hard limit, but do not minimize the schema at the cost of
+                 exercise coverage. The schema must support at least three reasonable 1-to-many relations,
+                 three many-to-many relations, and two recursive relations.
+                 The user's topic description and database context are domain guidance, not an exhaustive entity
+                 list or a hard limit on schema structure. Use specifically mentioned entities and terminology
+                 wherever sensible; prefer their domain-specific names over generic substitutes (for example,
+                 use 'lobby' rather than a vague 'area' when the context identifies lobbies).
+                 When the requested details do not provide enough entities for the required relations, add a small
+                 number of relevant supporting entities. Choose entities that fit the topic instead of unrelated
+                 generic filler. If the description is empty or ambiguous, build a practical schema from the
+                 information available rather than stopping or omitting needed structures.
+                 Avoid explicitly excluded concepts when reasonable alternatives exist; if needed, use the closest
+                 topic-relevant alternatives rather than dropping the required exercise structure.
+                 Prioritize the minimum table and relation coverage needed for the exercises, then specialize that
+                 structure using the user's details. Do not generate junction, logging, audit, or implementation-only
+                 tables as entities.
                  Use unique, SQL-friendly German table names or established German loanwords.
                  Preserve the supplied topic in the 'topic' field and return no explanation.""",
     model=_STRUCTURED_MODEL,
@@ -347,21 +493,34 @@ _db_create_tables_agent = Agent(
 )
 """Agent for generating table names.
 
-The agent is instructed to take into account that the database should have
-two 1-to-many relations, one many-to-many-relation and one recursive relation.
+The agent is instructed to generate tables that support at least three 1-to-many,
+three many-to-many, and two recursive relations.
 """
 
-async def db_create_tables(topic: str, max_tables: int = MAX_TABLES) -> DatabaseStructure0:
+async def db_create_tables(
+    topic: str,
+    max_tables: int = MAX_TABLES,
+    *,
+    topic_context: str = "",
+) -> DatabaseStructure0:
     """Generates tables to a given topic.
 
     :param topic: Topic for the database.
     :param max_tables: Amount of tables to be generated.
+    :param topic_context: User's description of the intended domain and its scope.
     :return: Generated Tables
     """
 
-    result = await _run_agent(_db_create_tables_agent,
-                              f"Generate up to {max_tables} tables for a database with the topic '{topic}'.")
+    preliminary = DatabaseStructure0(topic=topic, tables=[])
+    context = await _generate_database_context(preliminary, topic_context)
+    result = await _run_agent(
+        _db_create_tables_agent,
+        f"Generate up to {max_tables} tables for the topic '{topic}'.\n"
+        f"User's intended scope: {topic_context}\n"
+        f"Database context: {context.model_dump_json()}",
+    )
     logger.debug(f"_db_create_tables_agent produced:\n{result.final_output.model_dump_json(indent=2)}")
+    propagate_database_context(preliminary, result.final_output)
     return result.final_output
 
 
@@ -370,11 +529,21 @@ async def db_create_tables(topic: str, max_tables: int = MAX_TABLES) -> Database
 # TODO: Compare conditions with exercises and add missing conditions.
 _db_create_attributes_agent = Agent(
     name="attribute generator",
-    instructions="""Generate up to the requested number of meaningful, non-key attributes for every supplied table.
+    instructions="""Generate enough meaningful, non-key attributes for every supplied table to support varied SQL
+                 exercises, without exceeding the requested maximum per table.
+                 Treat the supplied context as domain guidance, not as a complete attribute list or a hard limit.
+                 Include user-mentioned attributes and details wherever sensible. For example, if the user says
+                 stars have red, green, or yellow colors, add a color attribute to the star table and preserve
+                 those values for data generation.
+                 Add other topic-appropriate attributes when needed for exercise coverage, even if the user did not
+                 mention them. Do not omit required attributes or data-type candidates because the description is
+                 brief or incomplete. Prefer a relevant alternative over an explicitly excluded detail when possible.
+                 Preserve the context exactly.
                  Preserve topic and table names exactly and use one and only one 'Table1' entry per supplied table.
                  Never suggest primary, foreign, secondary, or other relation columns; primary keys are added later.
-                 Across the schema, include at least one table with two integer-candidate attributes, one table with
-                 two VARCHAR-candidate attributes, and one table with one integer-candidate and one VARCHAR-candidate.
+                 Exercise coverage has priority: across the schema, include at least one table with two integer-
+                 candidate attributes, one table with two VARCHAR-candidate attributes, and one table with one
+                 integer-candidate and one VARCHAR-candidate. Keep all added attributes meaningful in the topic.
                  Output only attribute names, in German or as established loanwords, using lowercase SQL-style names
                  with underscores instead of spaces. Return no types or explanations.""",
     model=_STRUCTURED_MODEL,
@@ -401,15 +570,19 @@ async def db_create_attributes(database: DatabaseStructure0, max_attributes: int
     :return: Database with generated attributes.
     """
 
-    input_string = f"Generate up to {max_attributes} attributes per table for: {database.model_dump_json()}"
+    context = await _generate_database_context(database)
+    input_string = (f"Generate up to {max_attributes} attributes per table for: "
+                    f"{database.model_dump_json()}\nDatabase context: {context.model_dump_json()}")
     result = await _run_agent(_db_create_attributes_agent, input_string)
     logger.debug(f"_db_create_attributes_agent produced:\n{result.final_output.model_dump_json(indent=2)}")
+    propagate_database_context(database, result.final_output)
     return result.final_output
 
 
 _db_create_attribute_types_agent = Agent(
     name="attribute type generator",
     instructions="""Assign one appropriate type to every existing attribute and preserve topic, table names,
+                 and the supplied context exactly.
                  attribute names, primary-key flags, and foreign-key flags exactly.
                  Use only VARCHAR, TEXT, BOOL, INT, DEC, DATE, DATETIME, TIME, or YEAR.
                  Set x and y only for DEC where x is total digits and y is decimal places; otherwise set them to null.
@@ -429,6 +602,7 @@ _db_create_attribute_types_agent = Agent(
 _db_create_primary_keys_agent = Agent(
     name="primary key generator",
     instructions="""Add exactly one primary key to every supplied table and preserve all existing structure.
+                 Preserve the supplied context exactly.
                  Use an incremental integer ID name in German or as an established loanword, such as 'id' or
                  '<entity>_id'. Set primary_key=true for the new key and keep every existing primary_key false.
                  Do not add foreign-key flags or relation references. Do not rename or remove existing attributes.
@@ -447,6 +621,10 @@ _db_create_primary_keys_agent = Agent(
 _db_create_relations_agent = Agent(
     name="relation generator",
     instructions="""Complete the supplied schema with sensible referential relationships.
+                 Preserve the supplied context exactly, but treat it as domain guidance rather than a restriction
+                 on the required exercise structure. Use domain-specific names and meanings for relationships when
+                 possible; avoid explicitly excluded concepts when alternatives exist, but add the relationships
+                 needed for exercise coverage even if the user did not mention them.
                  Preserve every topic, table, attribute, type, and existing primary key exactly.
                  Implement at least three 1-to-many relations, three many-to-many relations, and two recursive
                  relations. Implement 1-to-many links as foreign-key attributes on the dependent table.
@@ -466,8 +644,8 @@ _db_create_relations_agent = Agent(
 )
 """Agent for generating relations, used in :func:`db_finalize_structure`.
 
-The agent is instructed to generate at leas one many-to-many relation, two
-1-to-many relations and one recursive relation.
+The agent is instructed to generate at least three 1-to-many, three many-to-many,
+and two recursive relations.
 """
 
 async def db_finalize_structure(database: DatabaseStructure1) -> DatabaseStructure2:
@@ -477,18 +655,28 @@ async def db_finalize_structure(database: DatabaseStructure1) -> DatabaseStructu
     :return: Database in json format
     """
 
+    await _generate_database_context(database)
     result = await _run_agent(_db_create_attribute_types_agent,database.model_dump_json())
     logger.debug(f"_db_create_attribute_types_agent produced:\n{result.final_output.model_dump_json(indent=2)}")
+    propagate_database_context(database, result.final_output)
     result = await _run_agent(_db_create_primary_keys_agent, result.final_output.model_dump_json())
     logger.debug(f"_db_create_primary_keys_agent produced:\n{result.final_output.model_dump_json(indent=2)}")
+    propagate_database_context(database, result.final_output)
     result = await _run_agent(_db_create_relations_agent, result.final_output.model_dump_json())
     logger.debug(f"_db_create_relations_agent produced:\n{result.final_output.model_dump_json(indent=2)}")
+    propagate_database_context(database, result.final_output)
     return result.final_output
 
 
 _db_fill_agent = Agent(
     name="database filler",
     instructions=f"""Fill every existing table with authentic, internally consistent German data.
+                 Use the supplied context as domain guidance. Preserve user-specified terms and value sets,
+                 and use all listed values where possible. If the context leaves values unspecified, generate
+                 varied, plausible values consistent with the topic and schema rather than narrowing the data.
+                 Keep the data sufficiently varied and complete for the SQL exercises; context details must not
+                 reduce required row counts, relation coverage, or the usefulness of the dataset.
+                 Do not replace domain terms with misleading synonyms or invent unsupported specific facts.
                  Keep exactly 300 data entries across the whole database, with realistic table-row ratios.
                  Preserve topic, table names, attributes, types, primary keys, foreign keys, and attribute order.
                  Put exactly one string value in data_points for every attribute, in attribute order.
@@ -519,7 +707,9 @@ async def db_fill(db_structure: DatabaseStructure2) -> DatabaseStructure3:
         Database in json format defined by the :data:`example_json`.
     """
 
+    await ensure_database_context(db_structure)
     result = await _run_agent(_db_fill_agent,db_structure.model_dump_json())
+    propagate_database_context(db_structure, result.final_output)
     return result.final_output
 
 
