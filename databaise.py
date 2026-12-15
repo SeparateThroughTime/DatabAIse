@@ -30,6 +30,7 @@ from base_models import (
     UNREFERENCED_MIN,
     UNREFERRED_MAX,
     Course,
+    CourseTableSelection,
     CourseTemplate,
     DatabaseContext,
     DatabaseStructure0,
@@ -56,7 +57,10 @@ async def _run_agent(agent: Agent[object], prompt: str) -> RunResult:
     return result
 
 
-def create_virtual_database(sql_string: str) -> sqlite3.Connection:
+def create_virtual_database(
+    sql_string: str,
+    included_table_names: set[str] | None = None,
+) -> sqlite3.Connection:
     logger.debug(f"Creating virtual database with SQL file:\n{sql_string}")
     database_instance = sqlite3.connect(":memory:")
     sql_errors: list[tuple[str, sqlite3.DatabaseError]] = []
@@ -84,6 +88,22 @@ def create_virtual_database(sql_string: str) -> sqlite3.Connection:
                 pages.ErrorLabel(f"Query: '{query}'\nError: '{error}'")
             ui.button("Ok :(", on_click=dialog.close)
         dialog.open()
+
+    if included_table_names is not None:
+        available_table_names = {
+            row[0] for row in database_instance.execute(
+                "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'"
+            )
+        }
+        missing_table_names = included_table_names - available_table_names
+        if missing_table_names:
+            database_instance.close()
+            raise ValueError(f"Selected tables do not exist in the SQL database: {sorted(missing_table_names)}")
+        for table_name in available_table_names - included_table_names:
+            escaped_table_name = table_name.replace('"', '""')
+            database_instance.execute(f'DROP TABLE "{escaped_table_name}"')
+        database_instance.commit()
+
     return database_instance
 
 
@@ -242,6 +262,159 @@ def propagate_database_context(
     target: DatabaseStructure0 | DatabaseStructure1 | DatabaseStructure2 | DatabaseStructure3,
 ) -> None:
     target.context = source.context
+
+
+_course_select_tables_agent = Agent(
+    name="course table selector",
+    instructions="""Select the database tables that should be visible and usable in one SQL course.
+                 Return only exact table names from the supplied database, without duplicates.
+                 Select exactly the requested number of tables. Courses 1 to 4 teach projection, filtering,
+                 sorting, and aggregation using one table per query; include multiple suitable tables so exercises
+                 can vary their subject and data. Course 1 needs a table with at least five attributes; course 2
+                 needs text and numeric attributes; course 3 needs text, numeric, and date-like attributes; course 4
+                 needs a numeric measure and a useful grouping attribute. Include at least one table that supports
+                 the full course template, and prefer other tables that offer distinct useful data.
+                 Course 5 teaches joins; include a junction table and both entity tables it connects, then use
+                 remaining selections to provide additional useful relationships and exercise variety. Include a
+                 self-referencing entity if one is available. Course 6 uses the entire database: select every table.
+                 Do not select tables requiring an unselected table to complete a chosen relationship.
+                 Use the supplied course number, abstract exercise template, schema, and data to make the choice.
+                 Return no explanation.""",
+    model=_STRUCTURED_MODEL,
+    model_settings=ModelSettings(
+        reasoning=Reasoning(
+            context="current_turn",
+            effort="medium"
+        )
+    ),
+    output_type=CourseTableSelection
+)
+
+
+def _course_table_count(course_number: int, database: DatabaseStructure3) -> int:
+    if course_number not in range(1, 7):
+        raise ValueError(f"Expected course_number between 1 and 6, got {course_number}.")
+    if not database.tables:
+        raise ValueError("Cannot select course tables from an empty database.")
+    if course_number == 5 and len(database.tables) < 3:
+        raise ValueError("Course 5 requires at least three database tables.")
+    requested_count = {
+        1: 2,
+        2: 3,
+        3: 4,
+        4: 5,
+        5: 6,
+        6: len(database.tables),
+    }[course_number]
+    return min(requested_count, len(database.tables))
+
+
+def _course_table_has_capabilities(table: Table3, course_number: int) -> bool:
+    attribute_types = {attribute.type.value for attribute in table.attributes}
+    has_text = bool(attribute_types & {"VARCHAR", "TEXT"})
+    has_numeric = bool(attribute_types & {"INT", "DEC", "YEAR"})
+    has_date = bool(attribute_types & {"DATE", "DATETIME", "TIME", "YEAR"})
+    return {
+        1: len(table.attributes) >= 5,
+        2: len(table.attributes) >= 4 and has_text and has_numeric,
+        3: has_text and has_numeric and has_date,
+        4: has_text and has_numeric,
+    }
+
+
+def course_database_subset(
+    database: DatabaseStructure3,
+    table_names: list[str],
+    course_number: int,
+) -> DatabaseStructure3:
+    """Return a validated course schema without relationships to hidden tables."""
+
+    expected_count = _course_table_count(course_number, database)
+    if len(table_names) != expected_count or len(set(table_names)) != len(table_names):
+        raise ValueError(f"Course {course_number} requires {expected_count} unique tables; got {table_names}.")
+
+    tables_by_name = {table.name: table for table in database.tables}
+    unknown_table_names = set(table_names) - tables_by_name.keys()
+    if unknown_table_names:
+        raise ValueError(f"Selected tables are not in the database: {sorted(unknown_table_names)}")
+
+    selected_names = set(table_names)
+    selected_tables = [tables_by_name[name] for name in table_names]
+
+    if course_number <= 4 and not any(
+        _course_table_has_capabilities(table, course_number)
+        for table in selected_tables
+    ):
+        raise ValueError(f"At least one selected table must support the varied exercises in course {course_number}.")
+
+    if course_number == 5:
+        _, junction_tables = database.split_entity_junction_tables()
+        junction_names = {table.name for table in junction_tables}
+        selected_junctions = [table for table in selected_tables if table.name in junction_names]
+        selected_entity_names = selected_names - junction_names
+        if not any(
+            len({
+                attribute.foreign_ref_table_name
+                for attribute in table.attributes
+                if attribute.foreign_key and attribute.foreign_ref_table_name in selected_entity_names
+            }) >= 2
+            for table in selected_junctions
+        ):
+            raise ValueError("Course 5 requires a selected junction table and both of its entity tables.")
+
+    filtered_tables: list[Table3] = []
+    for table in selected_tables:
+        attributes = [
+            attribute.model_copy(update={
+                "foreign_key": False,
+                "foreign_ref_table_name": None,
+                "foreign_ref_attribute_name": None,
+            })
+            if attribute.foreign_key and attribute.foreign_ref_table_name not in selected_names
+            else attribute.model_copy()
+            for attribute in table.attributes
+        ]
+        filtered_tables.append(table.model_copy(update={"attributes": attributes}))
+
+    context = database.context
+    if context is not None:
+        context = context.model_copy(update={
+            "entity_meanings": [
+                meaning for meaning in context.entity_meanings if meaning.table_name in selected_names
+            ],
+            "attribute_meanings": [
+                meaning for meaning in context.attribute_meanings if meaning.table_name in selected_names
+            ],
+        })
+
+    return DatabaseStructure3.model_construct(
+        topic=database.topic,
+        tables=filtered_tables,
+        context=context,
+    )
+
+
+async def course_select_tables(
+    database: DatabaseStructure3,
+    course_template: CourseTemplate,
+    course_number: int,
+) -> CourseTableSelection:
+    """Choose and validate a progressively larger set of course tables."""
+
+    selection: CourseTableSelection
+    if course_number == 6:
+        selection = CourseTableSelection(table_names=[table.name for table in database.tables])
+    else:
+        table_count = _course_table_count(course_number, database)
+        result = await _run_agent(
+            _course_select_tables_agent,
+            f"Select exactly {table_count} tables for course {course_number}.\n"
+            f"Course exercise template: {course_template.model_dump_json()}\n"
+            f"Database: {database.model_dump_json()}",
+        )
+        selection = result.final_output
+    course_database_subset(database, selection.table_names, course_number)
+    return selection
 
 
 _course_create_sample_solutions_agent = Agent(

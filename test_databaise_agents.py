@@ -16,6 +16,7 @@ import pages
 from base_models import (
     Attribute,
     Course,
+    CourseTableSelection,
     CourseTemplate,
     DatabaseStructure0,
     DatabaseStructure1,
@@ -62,6 +63,14 @@ class TestDatabAIseAgentsPage(pages.Page, MutableMapping[str, Any]):
 
     def _init_agent_runners(self):
         self.AGENT_RUNNERS = { # pyright: ignore[reportConstantRedefinition]
+                "table-selection": (
+                    "Course table selector",
+                    lambda: databaise.course_select_tables(
+                        DATABASE3_PRESET,
+                        databaise.course_template_5,
+                        5,
+                    ),
+                ),
                 "sample-solutions": (
                     "Sample solution generator",
                     lambda: databaise.course_create_sample_solutions(DATABASE3_PRESET, COURSE_TEMPLATE_PRESET),
@@ -140,6 +149,11 @@ class TestDatabAIseAgentsPage(pages.Page, MutableMapping[str, Any]):
     @staticmethod
     def _agent_inputs(agent_key: str) -> list[tuple[str, BaseModel | str]]:
         match agent_key:
+            case "table-selection":
+                return [
+                    ("Datenbank", DATABASE3_PRESET),
+                    ("Kursvorlage", databaise.course_template_5),
+                ]
             case "sample-solutions":
                 return [("Datenbank", DATABASE3_PRESET), ("Kursvorlage", COURSE_TEMPLATE_PRESET)]
             case "story":
@@ -226,7 +240,12 @@ class TestDatabAIseAgentsPage(pages.Page, MutableMapping[str, Any]):
 
 
     def _render_model(self, model: str | BaseModel) -> None:
-        if isinstance(model, (DatabaseStructure0, DatabaseStructure1, DatabaseStructure2, DatabaseStructure3)):
+        if isinstance(model, CourseTableSelection):
+            ui.label("Ausgewählte Tabellen").classes("text-subtitle1")
+            with ui.row().classes("gap-2"):
+                for table_name in model.table_names:
+                    ui.chip(table_name, icon="table_chart")
+        elif isinstance(model, (DatabaseStructure0, DatabaseStructure1, DatabaseStructure2, DatabaseStructure3)):
             self._render_database(model)
         elif isinstance(model, CourseTemplate):
             ui.label(f"{len(model.exercise_solutions)} SQL-Beispiellösungen").classes("text-subtitle1")

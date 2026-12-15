@@ -18,6 +18,12 @@ class Course(BaseModel):
     exercises: list[str]
 
 
+class CourseTableSelection(BaseModel):
+    """Table names selected for one course."""
+
+    table_names: list[str]
+
+
 class _Solution(BaseModel):
     """BaseModel for single exercise solutions with 'text' boolean to indicate
     complexity of the exercise.

@@ -50,6 +50,9 @@ class CoursePage(pages.Page):
 
         self._sql_string: str
         self._database_structure: DatabaseStructure3
+        self._course_database_structure: DatabaseStructure3 | None
+        self._course_table_names: list[str]
+        self._course_number: int
         self._course: Course
         self._sample_solutions: CourseTemplate
         self._course_name: str
@@ -95,8 +98,33 @@ class CoursePage(pages.Page):
             else DatabaseStructure3.model_validate(database_build[pages.Pages.UPLOAD_DATABASE])
         self._course_template \
             = CourseTemplate.model_validate_json(pages.load_user_storage("course_template", str))
+        self._course_number = pages.load_user_storage(
+            "course_number",
+            int,
+            int(self._course_name.split(":", maxsplit=1)[0].split()[-1]),
+        )
+        saved_course = app.storage.user["courses"].get(self._course_name, {})
+        self._course_table_names = saved_course.get("table_names", [])
+        try:
+            self._course_database_structure = (
+                databaise.course_database_subset(
+                    self._database_structure,
+                    self._course_table_names,
+                    self._course_number,
+                )
+                if self._course_table_names
+                else None
+            )
+        except ValueError:
+            logger.info("Saved course table selection is outdated; generating a new course.")
+            self._course_table_names = []
+            self._course_database_structure = None
+            app.storage.user["courses"].pop(self._course_name, None)
 
-        self._database_instance = databaise.create_virtual_database(self._sql_string)
+        self._database_instance = databaise.create_virtual_database(
+            self._sql_string,
+            set(self._course_table_names) if self._course_table_names else None,
+        )
 
         ui.keyboard(on_key=self._handle_key)
         with pages.MainCard():
@@ -146,20 +174,7 @@ class CoursePage(pages.Page):
                     self._result_table = ui.table(rows=[{}], columns=[{}])
                     self._result_table.set_visibility(False)
 
-                with ui.card(), ui.column():
-                    ui.markdown("Tabellen der Datenbank").classes("text-h5")
-                    with ui.row():
-                        db_source = pages.Pages.CREATE_DATABASE if pages.Pages.CREATE_DATABASE in \
-                            app.storage.user["database_build"] else pages.Pages.UPLOAD_DATABASE
-                        self._database_structure = DatabaseStructure3.model_validate(
-                            app.storage.user["database_build"][db_source])
-                        for table in self._database_structure.tables:
-                            with ui.expansion(table.name).props('expand-icon-class="text-white"').classes(
-                                    'bg-secondary text-white'):
-                                ui.table(columns=[{'name': "name", 'label': "Spalte", 'field': "name"},
-                                                  {'name': "type", 'label': "Typ", 'field': "type"}],
-                                         rows=[{"name": attribute.name, "type": attribute.type}
-                                                  for attribute in table.attributes]).classes('bg-secondary text-white')
+                self._render_course_tables()
 
         if self._course_name in app.storage.user["courses"]:
             self._load_course_safe()
@@ -334,18 +349,62 @@ class CoursePage(pages.Page):
     async def _generate_course(self) -> None:
         """Start prompt and update page afterward."""
 
-        app.storage.user["courses"][self._course_name] = {}
+        table_selection = await databaise.course_select_tables(
+            self._database_structure,
+            self._course_template,
+            self._course_number,
+        )
+        self._course_table_names = table_selection.table_names
+        self._course_database_structure = databaise.course_database_subset(
+            self._database_structure,
+            self._course_table_names,
+            self._course_number,
+        )
+        self._database_instance.close()
+        self._database_instance = databaise.create_virtual_database(
+            self._sql_string,
+            set(self._course_table_names),
+        )
+        self._render_course_tables.refresh()
+        app.storage.user["courses"][self._course_name] = {
+            "table_names": self._course_table_names,
+        }
+        assert self._course_database_structure is not None
         logger.info("Start AI call for sample solutions.")
-        self._sample_solutions = await databaise.course_create_sample_solutions(self._database_structure, self._course_template)
+        self._sample_solutions = await databaise.course_create_sample_solutions(
+            self._course_database_structure,
+            self._course_template,
+        )
         logger.info("Sample solutions generated.")
         app.storage.user["courses"][self._course_name]["sample_solutions"] = self._sample_solutions.model_dump_json()
         logger.info("Start AI call for course generation.")
-        self._course = await databaise.course_create_exercise(self._sample_solutions, self._database_structure)
+        self._course = await databaise.course_create_exercise(
+            self._sample_solutions,
+            self._course_database_structure,
+        )
         logger.info("Course generated.")
         app.storage.user["courses"][self._course_name]["course"] = self._course.model_dump_json()
         self._user_answers = [None for _ in self._course.exercises]
 
         self._ready(0)
+
+
+    @ui.refreshable_method
+    def _render_course_tables(self) -> None:
+        with ui.card(), ui.column():
+            ui.markdown("Tabellen für diesen Kurs").classes("text-h5")
+            if self._course_database_structure is None:
+                ui.label("Die passenden Tabellen werden ausgewählt.")
+                return
+
+            with ui.row():
+                for table in self._course_database_structure.tables:
+                    with ui.expansion(table.name).props('expand-icon-class="text-white"').classes(
+                            'bg-secondary text-white'):
+                        ui.table(columns=[{'name': "name", 'label': "Spalte", 'field': "name"},
+                                          {'name': "type", 'label': "Typ", 'field': "type"}],
+                                 rows=[{"name": attribute.name, "type": attribute.type}
+                                       for attribute in table.attributes]).classes('bg-secondary text-white')
 
 
     def _regenerate_course(self) -> None:
@@ -367,13 +426,25 @@ class CoursePage(pages.Page):
 
         try:
             course_data: dict[str, Any] = pages.load_user_storage("courses", dict[str, dict[str, Any]])[self._course_name]
+            self._course_table_names = course_data["table_names"]
+            self._course_database_structure = databaise.course_database_subset(
+                self._database_structure,
+                self._course_table_names,
+                self._course_number,
+            )
+            self._database_instance.close()
+            self._database_instance = databaise.create_virtual_database(
+                self._sql_string,
+                set(self._course_table_names),
+            )
+            self._render_course_tables.refresh()
             self._sample_solutions = CourseTemplate.model_validate_json(course_data["sample_solutions"])
             self._course = Course.model_validate_json(course_data["course"])
             self._story_textfield.content = self._course.story
             self._user_answers = course_data["user_answers"]
             self._exercise_pointer = course_data["exercise_pointer"]
             self._exercise_pointer = ((self._exercise_pointer - 1) % len(self._course.exercises)) + 1
-        except KeyError:
+        except (KeyError, ValueError):
             logger.exception("Error on loading course. Generating new course to proceed.")
             ui.timer(0.1, self._generate_course, once=True)
         else:
