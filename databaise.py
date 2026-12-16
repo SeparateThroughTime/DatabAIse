@@ -16,14 +16,13 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import cast, overload
 
+import pandas
 from agents import Agent, ModelSettings, Runner, RunResult, Usage
 from nicegui import ui
 from openai.types import Reasoning
-import pandas
 
 import logger_module
 import pages
-from data_conversion import database_structure
 from base_models import (
     ORPHANED_MAX,
     ORPHANED_MIN,
@@ -39,6 +38,7 @@ from base_models import (
     DatabaseStructure3,
     Table3,
 )
+from data_conversion import database_structure
 
 MAX_TABLES: int = 10
 
@@ -309,7 +309,7 @@ def _course_table_count(course_number: int, database: DatabaseStructure3) -> int
     return min(requested_count, len(database.tables))
 
 
-def _course_table_has_capabilities(table: Table3, course_number: int) -> bool:
+def _course_table_has_capabilities(table: Table3, course_number: int) -> dict[int, bool]:
     attribute_types = {attribute.type.value for attribute in table.attributes}
     has_text = bool(attribute_types & {"VARCHAR", "TEXT"})
     has_numeric = bool(attribute_types & {"INT", "DEC", "YEAR"})

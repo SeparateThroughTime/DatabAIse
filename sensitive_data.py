@@ -26,7 +26,7 @@ def _analyzer() -> AnalyzerEngine:
     provider = NlpEngineProvider(
         nlp_configuration={
             "nlp_engine_name": "spacy",
-            "models": [{"lang_code": "en", "model_name": "en_core_web_sm"}],
+            "models": [{"lang_code": "de", "model_name": "de_core_news_sm"}],
         }
     )
     return AnalyzerEngine(nlp_engine=provider.create_engine(), supported_languages=["en"])
@@ -67,7 +67,7 @@ def detect_sensitive_inputs(fields: Iterable[tuple[str, str]]) -> list[Sensitive
     for field, text in fields:
         if not text.strip():
             continue
-        results = analyzer.analyze(text=text, language="en")
+        results = analyzer.analyze(text=text, language="de")
         findings.extend(
             SensitiveFinding(field, result.entity_type, text[result.start:result.end])
             for result in results

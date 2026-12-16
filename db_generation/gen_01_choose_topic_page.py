@@ -8,7 +8,7 @@ import pages
 import sensitive_data
 
 
-class ChooseTopicPage(pages.Page, MutableMapping):
+class ChooseTopicPage(pages.Page, MutableMapping[str, Any]):
 
     def __init__(self, control_group: bool = False, client: Client | None = None):
         self._topic_input_value: str = ""
@@ -45,7 +45,7 @@ class ChooseTopicPage(pages.Page, MutableMapping):
         with pages.MainCard(), ui.column():
             ui.markdown("Thema der Datenbank")
             ui.label("Gib das Thema und den gewünschten inhaltlichen Rahmen der Datenbank an.")
-            ui.input(value=topic, label="Thema", placeholder="z. B. Plattformspiele").bind_value_to(self, "topic_input")
+            ui.input(value=topic, label="Thema", placeholder="z. B. Plattformspiele").bind_value_to(self, "topic_input_value")
             ui.textarea(
                 value=topic_context,
                 label="Zusätzliche Beschreibung (optional)",
@@ -93,15 +93,21 @@ class ChooseTopicPage(pages.Page, MutableMapping):
     def __setitem__(self, key: str, value: object) -> None:
         match key:
             case "topic_input_value":
-                if isinstance(value, type(self._topic_input_value)):
+                if value is None:
+                    self._topic_input_value = ""
+                elif isinstance(value, type(self._topic_input_value)):
                     self._topic_input_value = value
                 else:
-                    raise(TypeError(f"'{key}' has to be of type '{type(self._topic_input_value)}'."))
+                    raise(TypeError(f"'{key}' has to be of type '{type(self._topic_input_value)}' but is "
+                                    f"'{type(value)}'."))
             case "topic_context_input_value":
-                if isinstance(value, type(self._topic_context_input_value)):
+                if value is None:
+                    self._topic_context_input_value = ""
+                elif isinstance(value, type(self._topic_context_input_value)):
                     self._topic_context_input_value = value
                 else:
-                    raise(TypeError(f"'{key}' has to be of type '{type(self._topic_context_input_value)}'."))
+                    raise(TypeError(f"'{key}' has to be of type '{type(self._topic_context_input_value)}'but is "
+                                    f"'{type(value)}."))
             case _:
                 raise KeyError(f"{key} not found in TokenUsagePage.")
 

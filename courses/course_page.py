@@ -7,11 +7,10 @@
 """
 import json
 import logging
-import sqlite3
 import warnings
 from collections.abc import MutableMapping
 from enum import Enum
-from sqlite3 import Connection, DatabaseError
+from sqlite3 import Connection
 from typing import Any, cast, override
 
 import pandas
@@ -94,7 +93,7 @@ class CoursePage(pages.Page, MutableMapping[str, object]):
             int,
             int(self._course_name.split(":", maxsplit=1)[0].split()[-1]),
         )
-        saved_course = app.storage.user["courses"].get(self._course_name, {})
+        saved_course = pages.load_user_storage("courses", dict[str, dict[str, Any]]).get(self._course_name, {})
         self._course_table_names = saved_course.get("table_names", [])
         try:
             self._course_database_structure = (
@@ -110,7 +109,7 @@ class CoursePage(pages.Page, MutableMapping[str, object]):
             logger.info("Saved course table selection is outdated; generating a new course.")
             self._course_table_names = []
             self._course_database_structure = None
-            app.storage.user["courses"].pop(self._course_name, None)
+            app.storage.user["courses"].pop(self._course_name, None) # pyright: ignore[reportUnknownMemberType]
 
         self._database_instance = databaise.create_virtual_database(
             self._sql_string,
@@ -169,17 +168,7 @@ class CoursePage(pages.Page, MutableMapping[str, object]):
                 with ui.card(), ui.column():
                     ui.markdown("Tabellen der Datenbank für diesen Kurs").classes("text-h5")
                     with ui.row():
-                        db_source = pages.Pages.CREATE_DATABASE if pages.Pages.CREATE_DATABASE in \
-                            app.storage.user["database_build"] else pages.Pages.UPLOAD_DATABASE
-                        self._course_database_structure = DatabaseStructure3.model_validate(
-                            app.storage.user["database_build"][db_source])
-                        for table in self._course_database_structure.tables:
-                            with ui.expansion(table.name).props('expand-icon-class="text-white"').classes(
-                                    'bg-secondary text-white'):
-                                ui.table(columns=[{'name': "name", 'label': "Spalte", 'field': "name"},
-                                                  {'name': "type", 'label': "Typ", 'field': "type"}],
-                                         rows=[{"name": attribute.name, "type": attribute.type}
-                                                  for attribute in table.attributes]).classes('bg-secondary text-white')
+                        self._course_tables()
 
         if self._course_name in app.storage.user["courses"]:
             self._load_course_safe()
@@ -199,6 +188,20 @@ class CoursePage(pages.Page, MutableMapping[str, object]):
             columns: list[dict[str, Any]] = [{}]
             visible = False
         ui.table(rows=rows, columns=columns).set_visibility(visible)
+
+
+    @ui.refreshable_method
+    def _course_tables(self) -> None:
+        if self._course_database_structure is None:
+            return
+        
+        for table in self._course_database_structure.tables:
+            with ui.expansion(table.name).props('expand-icon-class="text-white"').classes(
+                    'bg-secondary text-white'):
+                ui.table(columns=[{'name': "name", 'label': "Spalte", 'field': "name"},
+                                    {'name': "type", 'label': "Typ", 'field': "type"}],
+                            rows=[{"name": attribute.name, "type": attribute.type}
+                                    for attribute in table.attributes]).classes('bg-secondary text-white')
         
 
     def _finished_course(self) -> None:
@@ -377,7 +380,7 @@ class CoursePage(pages.Page, MutableMapping[str, object]):
             self._sql_string,
             set(self._course_table_names),
         )
-        self._render_course_tables.refresh()
+        self._course_tables.refresh()
         app.storage.user["courses"][self._course_name] = {
             "table_names": self._course_table_names,
         }
@@ -431,7 +434,7 @@ class CoursePage(pages.Page, MutableMapping[str, object]):
                 self._sql_string,
                 set(self._course_table_names),
             )
-            self._render_course_tables.refresh()
+            self._course_tables.refresh()
             self._sample_solutions = CourseTemplate.model_validate_json(course_data["sample_solutions"])
             self._course = Course.model_validate_json(course_data["course"])
             self._user_answers = course_data["user_answers"]

@@ -93,10 +93,10 @@ class DatabaseContext(BaseModel):
     """
 
     domain_summary: str
-    entity_meanings: list[EntityMeaning] = Field(default_factory=list)
-    attribute_meanings: list[AttributeMeaning] = Field(default_factory=list)
-    vocabulary: list[VocabularyEntry] = Field(default_factory=list)
-    forbidden_synonyms: list[ForbiddenSynonym] = Field(default_factory=list)
+    entity_meanings: list[EntityMeaning] = Field(default_factory=list[EntityMeaning])
+    attribute_meanings: list[AttributeMeaning] = Field(default_factory=list[AttributeMeaning])
+    vocabulary: list[VocabularyEntry] = Field(default_factory=list[VocabularyEntry])
+    forbidden_synonyms: list[ForbiddenSynonym] = Field(default_factory=list[ForbiddenSynonym])
     out_of_scope: list[str] = Field(default_factory=list)
 
 

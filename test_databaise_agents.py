@@ -2,10 +2,9 @@
 
 # pyright: reportPrivateUsage=false
 
-import logging
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, MutableMapping
 from pathlib import Path
-from typing import Any, MutableMapping, override
+from typing import Any, override
 
 from nicegui import Client, ui
 from pydantic import BaseModel

@@ -1,5 +1,5 @@
 """Module for the front page."""
-from typing import override
+from typing import Any, override
 
 from nicegui import app, ui
 
@@ -8,7 +8,7 @@ import pages
 
 class InstructionPage(pages.Page):
 
-    def _nav_list_setter(self, val):
+    def _nav_list_setter(self, val: Any):
         self._nav_list = [pages.Pages.HOME]
 
     @override
