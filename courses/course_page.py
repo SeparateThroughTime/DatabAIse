@@ -46,7 +46,6 @@ class CoursePage(pages.Page):
         self._course_name: str
         self._user_answers: list[tuple[str, Proofreading] | None]
         self._symbol_controls_id: int
-        self._exercise_pointer: int = 1
         self._course_template: CourseTemplate
         self._result_table_rows: list[dict[str, Any]] = []
         self._result_table_columns: list[dict[str, Any]] = []
@@ -64,6 +63,7 @@ class CoursePage(pages.Page):
             "wrong_feedback_label_visible": bool,
             "previous_button_enabled": bool,
             "next_button_text": str,
+            "exercise_pointer": int,
         })(
             story="",
             user_input="",
@@ -75,7 +75,8 @@ class CoursePage(pages.Page):
             success_feedback_label_visible=False,
             wrong_feedback_label_visible=False,
             previous_button_enabled=True,
-            next_button_text="Nächste Aufgabe"
+            next_button_text="Nächste Aufgabe",
+            exercise_pointer=1,
             )
 
         super().__init__(control_group=control_group, client=client)
@@ -296,7 +297,8 @@ class CoursePage(pages.Page):
         feedback whether there answer is correct.
         """
 
-        correct_query: str = self._sample_solutions.exercise_solutions[self._exercise_pointer - 1].sql_query
+        correct_query: str = self._sample_solutions.exercise_solutions[
+            cast(int, self["exercise_pointer"]) - 1].sql_query
         correct_result: DataFrame = pandas.read_sql_query(correct_query, self._database_instance) # pyright: ignore[reportUnknownMemberType]
         if self["user_input"] == "":
             logger.debug("Method ran with empty user_input and aborts.")
@@ -313,7 +315,7 @@ class CoursePage(pages.Page):
             self["feedback_label_text"] = str(e)
             self["error_feedback_label_visible"] = True
             self["result_table_visible"] = False
-            self._user_answers[self._exercise_pointer - 1] = (self["user_input"], Proofreading.SYNTAX)
+            self._user_answers[self["exercise_pointer"] - 1] = (self["user_input"], Proofreading.SYNTAX)
         else:
             with warnings.catch_warnings(record=False):
                 warnings.simplefilter("ignore")
@@ -321,14 +323,14 @@ class CoursePage(pages.Page):
             if correct_result.equals(user_result):
                 self["feedback_label_text"] = "Deine Antwort ist richtig!"
                 self["success_feedback_label_visible"] = True
-                self._user_answers[self._exercise_pointer - 1] = (self["user_input"], Proofreading.CORRECT)
+                self._user_answers[self["exercise_pointer"] - 1] = (self["user_input"], Proofreading.CORRECT)
             else:
                 self["feedback_label_text"] = ("Dein Ergebnis stimmt noch nicht mit den Lösungen überein.\n"
                                             "Überprüfe, ob du einen Fehler gemacht hast. Falls du trotzdem glaubst, "
                                             "dass deine Eingabe korrekt ist, frage bei deiner Lehrkraft nach. Da "
                                             "die Aufgaben KI-generiert sind, könnte auch die Lösung falsch sein.")
                 self["wrong_feedback_label_visible"] = True
-                self._user_answers[self._exercise_pointer - 1] = (self["user_input"], Proofreading.WRONG)
+                self._user_answers[self["exercise_pointer"] - 1] = (self["user_input"], Proofreading.WRONG)
             self["result_table_visible"] = True
         finally:
             self._result_table.refresh()
@@ -338,24 +340,24 @@ class CoursePage(pages.Page):
     def _load_exercise(self, increment: int = 0) -> None:
         """Triggered from the next_button to display next exercise."""
 
-        self._exercise_pointer += increment
-        app.storage.user["courses"][self._course_name]["exercise_pointer"] = self._exercise_pointer
+        self["exercise_pointer"] += increment
+        app.storage.user["courses"][self._course_name]["exercise_pointer"] = self["exercise_pointer"]
 
-        if self._exercise_pointer > len(self._course.exercises):
+        if self["exercise_pointer"] > len(self._course.exercises):
             self._finished_course()
             return
 
-        if self._exercise_pointer >= len(self._course.exercises):
+        if self["exercise_pointer"] >= len(self._course.exercises):
             self["next_button_text"] = "Kurs abschließen"
         else:
             self["next_button_text"] = "Nächste Aufgabe"
 
-        if self._exercise_pointer - 1 <= 0:
+        if self["exercise_pointer"] - 1 <= 0:
             self["previous_button_enabled"] = False
         else:
             self["previous_button_enabled"] = True
 
-        if self._exercise_pointer - 1 > len(self._course.exercises):
+        if self["exercise_pointer"] - 1 > len(self._course.exercises):
             return
 
         self["result_table_visible"] = False
@@ -367,9 +369,9 @@ class CoursePage(pages.Page):
 
         self._result_table.refresh()
 
-        user_answer = self._user_answers[self._exercise_pointer - 1]
+        user_answer = self._user_answers[cast(int, self["exercise_pointer"]) - 1]
         if user_answer is not None:
-            (self["user_input"], _) = (self._user_answers[self._exercise_pointer - 1] or ("", None))
+            (self["user_input"], _) = (self._user_answers[self["exercise_pointer"] - 1] or ("", None))
             if self["user_input"]:
                 logger.info("Found user answer for exercise.")
                 self._run_sql()
@@ -401,7 +403,7 @@ class CoursePage(pages.Page):
         assert self._course_database_structure is not None
         logger.info("Start AI call for sample solutions.")
         self._sample_solutions = await databaise.course_create_sample_solutions(
-            self._database_structure, self._course_template)
+            self._course_database_structure, self._course_template)
         logger.info("Sample solutions generated.")
         app.storage.user["courses"][self._course_name]["sample_solutions"] = self._sample_solutions.model_dump_json()
         logger.info("Start AI call for course generation.")
@@ -413,7 +415,7 @@ class CoursePage(pages.Page):
         logger.info("Course generated.")
         app.storage.user["courses"][self._course_name]["course"] = self._course.model_dump_json()
         self._user_answers = [None for _ in self._course.exercises]
-        self._exercise_pointer = 1
+        self["exercise_pointer"] = 1
 
         self._ready()
 
@@ -453,14 +455,14 @@ class CoursePage(pages.Page):
             self._sample_solutions = CourseTemplate.model_validate_json(course_data["sample_solutions"])
             self._course = Course.model_validate_json(course_data["course"])
             self._user_answers = course_data["user_answers"]
-            self._exercise_pointer = course_data["exercise_pointer"]
-            self._exercise_pointer = ((self._exercise_pointer - 1) % len(self._course.exercises)) + 1
+            self["exercise_pointer"] = course_data["exercise_pointer"]
+            self["exercise_pointer"] = ((self["exercise_pointer"] - 1) % len(self._course.exercises)) + 1
         except (KeyError, ValueError):
             logger.exception("Error on loading course. Generating new course to proceed.")
             ui.timer(0.1, self._generate_course, once=True)
         else:
-            self._exercise_pointer = course_data["exercise_pointer"]
-            self._exercise_pointer = ((self._exercise_pointer - 1) % len(self._course.exercises)) + 1
+            self["exercise_pointer"] = course_data["exercise_pointer"]
+            self["exercise_pointer"] = ((self["exercise_pointer"] - 1) % len(self._course.exercises)) + 1
             self._ready()
 
 
@@ -523,16 +525,14 @@ class CoursePage(pages.Page):
     def _on_sql_input_change(self) -> None:
         if not hasattr(self, "_user_answers"):
             return
-        user_answer = self._user_answers[self._exercise_pointer - 1]
+        user_answer = self._user_answers[cast(int, self["exercise_pointer"]) - 1]
         if user_answer is not None and user_answer != Proofreading.NO_PROOFREADING:
             return
-        self._user_answers[self._exercise_pointer - 1] = (self["user_input"], Proofreading.NO_PROOFREADING)
+        self._user_answers[self["exercise_pointer"] - 1] = (self["user_input"], Proofreading.NO_PROOFREADING)
         app.storage.user["courses"][self._course_name]["user_answers"] = self._user_answers
 
 
     def _on_pagination_change(self) -> None:
-        logger.debug("Pagination click detected")
-        print(f"pointer: {self._exercise_pointer}")
         self._load_exercise()
 
 
@@ -541,7 +541,7 @@ class CoursePage(pages.Page):
             return super().__getitem__(key)
         else:
             try:
-                return self._course.exercises[self._exercise_pointer - 1]
+                return self._course.exercises[cast(int, self["exercise_pointer"]) - 1]
             except AttributeError:
                 return ""
             except IndexError:

@@ -3,7 +3,6 @@ JavaScript response 1s in course_page
 - course_page symbol buttons test with tablet
 - db generation: table count
 - db generation: currently always 5 attributes
-- exercise: table scope not limited for tasks
 - Token analyse
 - Shortcuts
 
