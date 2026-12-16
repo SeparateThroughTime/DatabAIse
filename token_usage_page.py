@@ -1,12 +1,11 @@
 """Page for exploring recorded AI token usage."""
 
 import sqlite3
-from collections.abc import Mapping
 from contextlib import closing
 from datetime import date, timedelta
 from decimal import Decimal
 from pathlib import Path
-from typing import Any, override
+from typing import Any, TypedDict, override
 
 from nicegui import Client, ui
 
@@ -33,17 +32,25 @@ _USAGE_TABLE_COLUMNS = [
 ]
 
 
-class TokenUsagePage(pages.Page, Mapping[str, Any]):
+class TokenUsagePage(pages.Page):
     """Display token usage totals, models, estimated costs, and cumulative usage per agent."""
 
     def __init__(self, control_group: bool = False, client: Client | None = None):
 
         self.__overview_options: dict[str, Any] = {}
 
-        self._start_date: str
-        self._end_date: str
-        self._overview_empty_visible: bool = False
-        self._overview_cost_label_text: str = ""
+        self._ui_data_bus = TypedDict("TokenUsagePageDict", {
+            "start_date": str,
+            "end_date": str,
+            "overview_empty_visible": bool,
+            "overview_cost_label_text": str,
+        })(
+            start_date="",
+            end_date="",
+            overview_empty_visible=False,
+            overview_cost_label_text="",
+        )
+
         self._overview_table_rows: list[dict[str, Any]] = [{}]
         self._agent_names: list[str]
         self._agent_charts: list[TokenUsagePage._AgentChart] = []
@@ -94,11 +101,11 @@ class TokenUsagePage(pages.Page, Mapping[str, Any]):
             with ui.row().classes("w-full items-end gap-4"):
                 ui.input(label="Von", 
                          value=(today - timedelta(days=29)).isoformat()
-                ).props('type="date"').bind_value(self, "_start_date")
+                ).props('type="date"').bind_value(self, "start_date")
                 ui.input(
                     label="Bis",
                     value=today.isoformat(),
-                ).props('type="date"').bind_value(self, "_end_date")
+                ).props('type="date"').bind_value(self, "end_date")
                 ui.button("Anwenden", on_click=self._apply_window)
             ui.label(
                 "Kosten sind Schätzungen nach dem OpenAI-Standardpreis pro 1 Mio. Token "
@@ -261,8 +268,8 @@ class TokenUsagePage(pages.Page, Mapping[str, Any]):
     def _apply_window(self) -> None:
 
         try:
-            start_date = date.fromisoformat(self._start_date)
-            end_date = date.fromisoformat(self._end_date)
+            start_date = date.fromisoformat(self["start_date"])
+            end_date = date.fromisoformat(self["end_date"])
         except ValueError:
             ui.notify("Bitte einen gültigen Zeitraum auswählen.", type="negative")
             return
@@ -278,9 +285,9 @@ class TokenUsagePage(pages.Page, Mapping[str, Any]):
         }
         self._overview_options = overview_totals
         self._overview_chart.refresh()
-        self._overview_empty_visible = not any(overview_totals.values())
+        self["overview_empty_visible"] = not any(overview_totals.values())
         overview_usage = self._load_usage_by_model(start_date, end_date)
-        self._overview_cost_label_text = self._format_total_cost(
+        self["overview_cost_label_text"] = self._format_total_cost(
             overview_usage, "Gesamtkosten aller Agenten"
         )
         self._overview_table_rows = self._format_usage_rows(
@@ -461,32 +468,11 @@ class TokenUsagePage(pages.Page, Mapping[str, Any]):
 
 
     def __getitem__(self, key: str) -> Any:
-        if key == "start_date":
-            return self._start_date
-        elif key == "end_date":
-            return self._end_date
-        elif key == "agent_names":
-            return self._agent_names
-        elif key.startswith("agent_empty_visible_"):
+        if not key.startswith("agent_empty_visible_"):
+            return super().__getitem__(key)
+        else:
             try:
                 index = int(key.split("_")[-1])
                 return self._agent_empty_labels[index].visible
             except (ValueError, IndexError):
                 raise KeyError(f"{key} not found in TokenUsagePage.")
-        elif key == "overview_empty_visible":
-            return self._overview_empty_visible
-        elif key == "overview_cost_label_text":
-            return self._overview_cost_label_text
-        else:
-            raise KeyError(f"{key} not found in TokenUsagePage.")
-
-
-    def __iter__(self):
-        yield "start_date"
-        yield "end_date"
-        yield "agent_names"
-        yield "overview_empty_visible"
-        yield "overview_cost_label_text"
-
-    def __len__(self) -> int:
-        return 5

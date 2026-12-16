@@ -4,7 +4,7 @@ This module defines the hierarchy of alle pages. Each function with
 :code:`@ui.page("path")` builds a page for the specific path.
 """
 from abc import ABC, abstractmethod
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Mapping, MutableMapping
 from enum import StrEnum
 from pathlib import Path
 from typing import (
@@ -37,11 +37,7 @@ class Pages(StrEnum):
 import logger_module
 
 
-class Page(ABC):
-
-    _control_group: bool
-    _nav_list: list[Pages]
-    _prompt: bool
+class Page(ABC, MutableMapping[str, Any]):
 
     @property
     def nav_list(self) -> list[Pages]:
@@ -67,8 +63,13 @@ class Page(ABC):
 
 
     def __init__(self, control_group: bool = False, client: Client | None = None):
+        self._nav_list: list[Pages]
+        self._control_group: bool = control_group
+        self._ui_data_bus: Mapping[str, Any]
+        if not hasattr(self, "_ui_data_bus"):
+            self._ui_data_bus = {}
         self.nav_list = None
-        self._control_group = control_group
+        
 
         if client:
             client.content.classes('items-center')
@@ -208,6 +209,27 @@ class Page(ABC):
                 "click", lambda: self.navigate_to(Pages.LICENSES)
             ).style('color: #FFFFFF; text-decoration: underline;')
             ui.label("developed by David Seßner")
+
+
+    def __getitem__(self, key: str) -> Any:
+        return self._ui_data_bus.get(key)
+
+
+    def __setitem__(self, key: str, value: object) -> None:
+        if isinstance(value, type(self._ui_data_bus.get(key))):
+            self._ui_data_bus.update({key: value}) # pyright: ignore
+
+
+    def __delitem__(self, key: str):
+        raise RuntimeError("Page cannot delete items in mapping!")
+
+
+    def __iter__(self):
+        return iter(self._ui_data_bus)
+
+
+    def __len__(self) -> int:
+        return len(self._ui_data_bus)
 
 
 class ErrorLabel(Label):

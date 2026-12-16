@@ -1,6 +1,5 @@
 """Module for Page where user can choose a topic."""
-from collections.abc import MutableMapping
-from typing import Any, override
+from typing import Any, TypedDict, override
 
 from nicegui import Client, app, events, ui
 
@@ -8,11 +7,16 @@ import pages
 import sensitive_data
 
 
-class ChooseTopicPage(pages.Page, MutableMapping[str, Any]):
+class ChooseTopicPage(pages.Page):
 
     def __init__(self, control_group: bool = False, client: Client | None = None):
-        self._topic_input_value: str = ""
-        self._topic_context_input_value: str = ""
+        self._ui_data_bus = TypedDict("ChooseTopicPageDict", {
+            "topic_input_value": str | None,
+            "topic_context_input_value": str | None,
+        })(
+            topic_input_value="",
+            topic_context_input_value="",
+        )
 
         super().__init__(control_group=control_group, client=client)
 
@@ -24,8 +28,8 @@ class ChooseTopicPage(pages.Page, MutableMapping[str, Any]):
     @override
     def save_progress(self):
         build = pages.load_user_storage("database_build", dict[str, Any])
-        build[pages.Pages.CHOOSE_TOPIC] = str(self._topic_input_value or "").strip()
-        build["topic_context"] = str(self._topic_context_input_value or "").strip()
+        build[pages.Pages.CHOOSE_TOPIC] = str(self["topic_input_value"] or "").strip()
+        build["topic_context"] = str(self["topic_context_input_value"] or "").strip()
 
 
     @override
@@ -63,7 +67,7 @@ class ChooseTopicPage(pages.Page, MutableMapping[str, Any]):
     def _next_page(self) -> None:
         """Saves topic that user chose and redirects to :class:`db_generation.gen_02_choose_tables_page`"""
 
-        if not str(self._topic_input_value or "").strip():
+        if not str(self["topic_input_value"] or "").strip():
             with ui.dialog() as dialog, ui.card(), ui.column():
                 ui.label("Bitte gib ein Thema für die Datenbank an.")
                 ui.button("Ok", on_click=dialog.close)
@@ -71,8 +75,8 @@ class ChooseTopicPage(pages.Page, MutableMapping[str, Any]):
             return
 
         if sensitive_data.check_sensitive_inputs([
-            ("Thema", str(self._topic_input_value or "")),
-            ("Zusätzliche Beschreibung", str(self._topic_context_input_value or "")),
+            ("Thema", str(self["topic_input_value"] or "")),
+            ("Zusätzliche Beschreibung", str(self["topic_context_input_value"] or "")),
         ]):
             return
 
@@ -84,41 +88,4 @@ class ChooseTopicPage(pages.Page, MutableMapping[str, Any]):
             self._next_page()
 
 
-    def __getitem__(self, key: str) -> Any:
-        match key:
-            case _:
-                raise KeyError(f"{key} not found in TokenUsagePage.")
-
-
-    def __setitem__(self, key: str, value: object) -> None:
-        match key:
-            case "topic_input_value":
-                if value is None:
-                    self._topic_input_value = ""
-                elif isinstance(value, type(self._topic_input_value)):
-                    self._topic_input_value = value
-                else:
-                    raise(TypeError(f"'{key}' has to be of type '{type(self._topic_input_value)}' but is "
-                                    f"'{type(value)}'."))
-            case "topic_context_input_value":
-                if value is None:
-                    self._topic_context_input_value = ""
-                elif isinstance(value, type(self._topic_context_input_value)):
-                    self._topic_context_input_value = value
-                else:
-                    raise(TypeError(f"'{key}' has to be of type '{type(self._topic_context_input_value)}'but is "
-                                    f"'{type(value)}."))
-            case _:
-                raise KeyError(f"{key} not found in TokenUsagePage.")
-
-
-    def __delitem__(self, key: str):
-        raise RuntimeError("CoursePage cannot delete items in mapping!")
-
-
-    def __iter__(self):
-        yield "None"
-
-
-    def __len__(self) -> int:
-        return 0
+    

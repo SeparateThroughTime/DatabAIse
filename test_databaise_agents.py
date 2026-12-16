@@ -2,9 +2,9 @@
 
 # pyright: reportPrivateUsage=false
 
-from collections.abc import Awaitable, Callable, MutableMapping
+from collections.abc import Awaitable, Callable
 from pathlib import Path
-from typing import Any, override
+from typing import Any, TypedDict, override
 
 from nicegui import Client, ui
 from pydantic import BaseModel
@@ -40,7 +40,7 @@ COURSE_TEMPLATE_PRESET = CourseTemplate.model_validate_json(_load_preset("course
 SAMPLE_SOLUTIONS_PRESET = CourseTemplate.model_validate_json(_load_preset("sample_solutions.json"))
 
 
-class TestDatabAIseAgentsPage(pages.Page, MutableMapping[str, Any]):
+class TestDatabAIseAgentsPage(pages.Page):
 
     @override
     def _nav_list_setter(self, val: None):
@@ -53,8 +53,13 @@ class TestDatabAIseAgentsPage(pages.Page, MutableMapping[str, Any]):
     @override
     def __init__(self, control_group: bool = False, client: Client | None = None):
         self.AGENT_RUNNERS: dict[str, tuple[str, Callable[[], Awaitable[object]]]] = {}
-        self._agent_select_value: str = ""
-        self._run_button_enabled: bool = True
+        self._ui_data_bus = TypedDict("TestDatabaiseAgentsPageDict", {
+            "agent_select_value": str,
+            "run_button_enabled": bool,
+        })(
+            agent_select_value= "",
+            run_button_enabled=True,
+        )
 
         self._init_agent_runners()
         super().__init__(control_group=control_group, client=client)
@@ -302,7 +307,7 @@ class TestDatabAIseAgentsPage(pages.Page, MutableMapping[str, Any]):
     @ui.refreshable_method
     def _input_panel(self) -> None:
         with ui.column().classes("w-full"):
-            for title, value in self._agent_inputs(self._agent_select_value):
+            for title, value in self._agent_inputs(self["agent_select_value"]):
                 with ui.card().classes("w-full"), ui.expansion() as expansion:
                     with expansion.add_slot("header"):
                         ui.label(title).classes("text-h6")
@@ -314,7 +319,7 @@ class TestDatabAIseAgentsPage(pages.Page, MutableMapping[str, Any]):
 
     @ui.refreshable_method
     def _result_panel(self, prompt_is_running: bool, error: str | None, model: str | BaseModel | None) -> None:
-        name, _ = self.AGENT_RUNNERS[self._agent_select_value]
+        name, _ = self.AGENT_RUNNERS[self["agent_select_value"]]
         result_panel = ui.column().classes("w-full")
 
         if prompt_is_running:
@@ -340,15 +345,15 @@ class TestDatabAIseAgentsPage(pages.Page, MutableMapping[str, Any]):
 
 
     async def _run_agent(self):
-        self._run_button_enabled = False
+        self["run_button_enabled"] = False
         self._result_panel.refresh(prompt_is_running=True, error=None, model=None)
 
-        _, runner = self.AGENT_RUNNERS[self._agent_select_value]
+        _, runner = self.AGENT_RUNNERS[self["agent_select_value"]]
         error: str | None = None
         model: str | BaseModel | None = None
         try:
             result = await runner()
-            if self._agent_select_value == "story":
+            if self["agent_select_value"] == "story":
                 if not isinstance(result, str):
                     raise TypeError(f"Expected a string result, got {type(result).__name__}")
             else:
@@ -357,41 +362,7 @@ class TestDatabAIseAgentsPage(pages.Page, MutableMapping[str, Any]):
             model = result
         except Exception as e:
             error = str(e)
-            logger.exception("Agent %s failed", self._agent_select_value)
+            logger.exception("Agent %s failed", self["agent_select_value"])
         finally:
             self._result_panel.refresh(prompt_is_running=False, error=error, model=model)
-            self._run_button_enabled = True
-
-    
-    def __getitem__(self, key: str) -> Any:
-        match key:
-            case "agent_select_value":
-                return self._agent_select_value
-            case "run_button_enabled":
-                return self._run_button_enabled
-            case _:
-                raise KeyError(f"{key} not found in TestDatabaiseAgentsPage.")
-
-
-    def __setitem__(self, key: str, value: object) -> None:
-        match key:
-            case "agent_select_value":
-                if isinstance(value, type(self._agent_select_value)):
-                    self._agent_select_value = value
-                else:
-                    raise(TypeError(f"'{key}' has to be of type '{type(self._agent_select_value)}'."))
-            case _:
-                raise KeyError(f"{key} not found in TestDatabaiseAgentsPage.")
-
-
-    def __delitem__(self, key: str):
-        raise RuntimeError("TestDatabaiseAgentsPage cannot delete items in mapping!")
-
-
-    def __iter__(self):
-        yield "run_button_enabled"
-        yield "agent_select_value"
-
-
-    def __len__(self) -> int:
-        return 2
+            self["run_button_enabled"] = True

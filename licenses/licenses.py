@@ -1,9 +1,10 @@
 """Module for page to view licenses."""
 from typing import override
 
+from nicegui import app, html, ui
+
 import pages
 
-from nicegui import ui, html, app
 
 class LicensesPage(pages.Page):
 

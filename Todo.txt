@@ -1,11 +1,11 @@
 - nicegui warning: Event listeners changed after initial definition
 JavaScript response 1s in course_page
-- course_page symbol buttons not working
-- course_page bindings slow
+- course_page symbol buttons test with tablet
+- db generation: table count
+- db generation: currently always 5 attributes
+- exercise: table scope not limited for tasks
 - Token analyse
 - Shortcuts
 
 - Attribute durchklicken?
-
-- Voname/Nachname Dictionary zum Verhindern von DSGVO stuff: Deutscher check
 - AI help button?
