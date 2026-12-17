@@ -1,6 +1,7 @@
 """Presidio-based checks for sensitive values entered during database creation."""
 
 import logging
+import re
 from collections.abc import Iterable
 from dataclasses import dataclass
 from functools import lru_cache
@@ -12,6 +13,68 @@ from presidio_analyzer.nlp_engine import NlpEngineProvider
 import logger_module
 
 logger: logging.Logger = logger_module.create_logger(__name__)
+
+_PERSONAL_DATA_ENTITIES = (
+    "PERSON",
+    "PHONE_NUMBER",
+    "EMAIL_ADDRESS",
+    "IBAN_CODE",
+    "CREDIT_CARD",
+    "IP_ADDRESS",
+)
+
+_GENERAL_PERSON_TERMS = frozenset({
+    "account",
+    "accounts",
+    "adresse",
+    "bewertungen",
+    "benutzer",
+    "benutzerbewertungen",
+    "bibliothek",
+    "book",
+    "books",
+    "buch",
+    "bücher",
+    "customer",
+    "customers",
+    "data",
+    "database",
+    "daten",
+    "datenbank",
+    "details",
+    "eintrag",
+    "einträge",
+    "email",
+    "e-mail",
+    "hotel",
+    "kunde",
+    "kunden",
+    "library",
+    "libraries",
+    "list",
+    "liste",
+    "meine",
+    "my",
+    "name",
+    "produkt",
+    "produkte",
+    "product",
+    "products",
+    "record",
+    "records",
+    "review",
+    "reviews",
+    "student",
+    "students",
+    "table",
+    "tables",
+    "tabelle",
+    "tabellen",
+    "telefon",
+    "telefonnummer",
+    "user",
+    "users",
+})
 
 
 @dataclass(frozen=True)
@@ -29,7 +92,7 @@ def _analyzer() -> AnalyzerEngine:
             "models": [{"lang_code": "de", "model_name": "de_core_news_sm"}],
         }
     )
-    return AnalyzerEngine(nlp_engine=provider.create_engine(), supported_languages=["en"])
+    return AnalyzerEngine(nlp_engine=provider.create_engine(), supported_languages=["de"])
 
 
 def check_sensitive_inputs(fields: Iterable[tuple[str, str]]) -> bool:
@@ -41,7 +104,7 @@ def check_sensitive_inputs(fields: Iterable[tuple[str, str]]) -> bool:
         logger.exception("Presidio could not be initialized.")
         with ui.dialog() as dialog, ui.card(), ui.column():
             ui.label("Die Prüfung auf sensible Daten ist nicht verfügbar.")
-            ui.label("Bitte installiere das spaCy-Sprachmodell en_core_web_sm und starte die Anwendung neu.")
+            ui.label("Bitte installiere das spaCy-Sprachmodell de_core_news_sm und starte die Anwendung neu.")
             ui.label(str(error))
             ui.button("Ok", on_click=dialog.close)
         dialog.open()
@@ -67,9 +130,19 @@ def detect_sensitive_inputs(fields: Iterable[tuple[str, str]]) -> list[Sensitive
     for field, text in fields:
         if not text.strip():
             continue
-        results = analyzer.analyze(text=text, language="de")
-        findings.extend(
-            SensitiveFinding(field, result.entity_type, text[result.start:result.end])
-            for result in results
+        results = analyzer.analyze(
+            text=text,
+            language="de",
+            entities=list(_PERSONAL_DATA_ENTITIES),
         )
+        for result in results:
+            value = text[result.start:result.end]
+            if result.entity_type == "PERSON" and _is_general_person_term(value):
+                continue
+            findings.append(SensitiveFinding(field, result.entity_type, value))
     return findings
+
+
+def _is_general_person_term(value: str) -> bool:
+    words = set(re.findall(r"[^\W_]+", value.casefold()))
+    return bool(words) and words <= _GENERAL_PERSON_TERMS
