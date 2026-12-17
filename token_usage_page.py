@@ -1,12 +1,11 @@
 """Page for exploring recorded AI token usage."""
 
 import sqlite3
-from collections.abc import MutableMapping
 from contextlib import closing
 from datetime import date, timedelta
 from decimal import Decimal
 from pathlib import Path
-from typing import Any, override
+from typing import Any, TypedDict, override
 
 from nicegui import Client, ui
 
@@ -16,6 +15,7 @@ TOKEN_TRACKER_DB = Path("token_tracker.db")
 UNKNOWN_MODEL = "Unbekannt (ältere Aufzeichnung)"
 MODEL_PRICING_USD_PER_MILLION = {
     "gpt-6-luna": (Decimal("0.10"), Decimal("0.50")),
+    "gpt-5.4-mini": (Decimal("0.75"), Decimal("4.50")),
 }
 USD_PER_EUR = Decimal("1.0865")
 EXCHANGE_RATE_DATE = "07.12.2026"
@@ -32,17 +32,25 @@ _USAGE_TABLE_COLUMNS = [
 ]
 
 
-class TokenUsagePage(pages.Page, MutableMapping[str, Any]):
+class TokenUsagePage(pages.Page):
     """Display token usage totals, models, estimated costs, and cumulative usage per agent."""
 
     def __init__(self, control_group: bool = False, client: Client | None = None):
 
         self.__overview_options: dict[str, Any] = {}
 
-        self._start_date: str = (date.today() - timedelta(days=29)).isoformat()
-        self._end_date: str = date.today().isoformat()
-        self._overview_empty_visible: bool = False
-        self._overview_cost_label_text: str = ""
+        self._ui_data_bus = TypedDict("TokenUsagePageDict", {
+            "start_date": str,
+            "end_date": str,
+            "overview_empty_visible": bool,
+            "overview_cost_label_text": str,
+        })(
+            start_date="",
+            end_date="",
+            overview_empty_visible=False,
+            overview_cost_label_text="",
+        )
+
         self._overview_table_rows: list[dict[str, Any]] = [{}]
         self._agent_names: list[str]
         self._agent_charts: list[TokenUsagePage._AgentChart] = []
@@ -123,6 +131,7 @@ class TokenUsagePage(pages.Page, MutableMapping[str, Any]):
                         ).bind_text_from(self, "overview_cost_label_text")
                     self._overview_chart()
                     self._overview_table()
+                    self._overview_table()
 
                 for tab_key, agent_name in agent_tab_keys.items():
                     with ui.tab_panel(tab_key):
@@ -130,9 +139,15 @@ class TokenUsagePage(pages.Page, MutableMapping[str, Any]):
                         self._agent_charts.append(self._AgentChart(agent_name))
                         self._agent_cost_labels.append(TokenUsagePage._AgentCostLabel(self))
                         self._agent_tables.append(TokenUsagePage._AgentTable())
+                        self._agent_cost_labels.append(TokenUsagePage._AgentCostLabel(self))
+                        self._agent_tables.append(TokenUsagePage._AgentTable())
 
         self._apply_window()
 
+
+    @ui.refreshable_method
+    def _overview_table(self) -> None:
+        ui.table(columns=_USAGE_TABLE_COLUMNS, rows=self._overview_table_rows).classes("w-full")
 
     @ui.refreshable_method
     def _overview_table(self) -> None:
@@ -257,8 +272,8 @@ class TokenUsagePage(pages.Page, MutableMapping[str, Any]):
     def _apply_window(self) -> None:
 
         try:
-            start_date = date.fromisoformat(self._start_date)
-            end_date = date.fromisoformat(self._end_date)
+            start_date = date.fromisoformat(self["start_date"])
+            end_date = date.fromisoformat(self["end_date"])
         except ValueError:
             ui.notify("Bitte einen gültigen Zeitraum auswählen.", type="negative")
             return
@@ -274,9 +289,9 @@ class TokenUsagePage(pages.Page, MutableMapping[str, Any]):
         }
         self._overview_options = overview_totals
         self._overview_chart.refresh()
-        self._overview_empty_visible = not any(overview_totals.values())
+        self["overview_empty_visible"] = not any(overview_totals.values())
         overview_usage = self._load_usage_by_model(start_date, end_date)
-        self._overview_cost_label_text = self._format_total_cost(
+        self["overview_cost_label_text"] = self._format_total_cost(
             overview_usage, "Gesamtkosten aller Agenten"
         )
         self._overview_table_rows = self._format_usage_rows(
@@ -457,51 +472,11 @@ class TokenUsagePage(pages.Page, MutableMapping[str, Any]):
 
 
     def __getitem__(self, key: str) -> Any:
-        if key == "date":
-            return [self._start_date, self._end_date]
-        elif key.startswith("agent_empty_visible_"):
+        if not key.startswith("agent_empty_visible_"):
+            return super().__getitem__(key)
+        else:
             try:
                 index = int(key.split("_")[-1])
                 return self._agent_empty_labels[index].visible
             except (ValueError, IndexError):
                 raise KeyError(f"{key} not found in TokenUsagePage.")
-        elif key == "overview_empty_visible":
-            return self._overview_empty_visible
-        elif key == "overview_cost_label_text":
-            return self._overview_cost_label_text
-        elif key.startswith("agent_cost_text_"):
-            try:
-                index = int(key.split("_")[-1])
-                return self._agent_cost_labels[index].text
-            except (ValueError, IndexError):
-                raise KeyError(f"{key} not found in TokenUsagePage.")
-        else:
-            raise KeyError(f"{key} not found in TokenUsagePage.")
-
-
-    def __setitem__(self, key: str, value: object) -> None:
-            match key:
-                case "date":
-                    if value is None:
-                        return
-                    if isinstance(value, type([self._start_date, self._end_date])):
-                        self._start_date, self._end_date = value
-                    else:
-                        print(value)
-                        raise(TypeError(f"'{key}' has to be of type '{type([self._start_date, self._end_date])}'."))
-                case _:
-                    raise KeyError(f"{key} not found in TokenUsagePage.")
-
-
-    def __delitem__(self, key: str):
-            raise RuntimeError("TokenUsagePage cannot delete items in mapping!")
-
-
-    def __iter__(self):
-        yield "date"
-        yield "agent_names"
-        yield "overview_empty_visible"
-        yield "overview_cost_label_text"
-
-    def __len__(self) -> int:
-        return 5

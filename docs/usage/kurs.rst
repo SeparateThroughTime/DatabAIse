@@ -34,12 +34,18 @@ ausführbar ist, wird den Schülerinnen das resultierende Ergebnis angezeigt
 (**f**). Mit „Nächste Aufgabe“ (**g**) erhalten die Schülerinnen die nächste
 Aufgabe. Sobald die letzte Aufgabe angezeigt wird, werden die Schülerinnen mit
 „Kurs abschließen“ (**h**) zur :doc:`/usage/kurswahl` zurückgeleitet. Unter den
-Aufgaben sind die Tabellen der Datenbank dargestellt (**i**) und können
+Aufgaben werden nur die für den jeweiligen Kurs ausgewählten Tabellen der
+Datenbank dargestellt (**i**) und können
 aufgeklappt werden, um die Attribute zu sehen. Auf Smartphones und Tablets
 stehen neben dem Eingabefeld Buttons zum Einfügen häufig verwendeter
 Sonderzeichen an der Cursorposition zur Verfügung. Mit dem Schalter „Sonderzeichen“
 lassen sich die Buttons ein- und ausblenden; die Auswahl bleibt während der
 Sitzung erhalten.
+
+Der Umfang wächst schrittweise: Die Kurse 1 bis 5 verwenden bis zu 2, 3, 4,
+5 beziehungsweise 6 passende Tabellen (begrenzt durch die verfügbare
+Datenbank). Der Join-Kurs enthält eine Relationstabelle und die zugehörigen
+Entitäten. Der letzte Kurs verwendet immer alle Tabellen der Datenbank.
 
 .. attention::
 

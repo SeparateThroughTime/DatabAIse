@@ -1,16 +1,22 @@
 """Module for Page where user can choose a topic."""
-from collections.abc import MutableMapping
-from typing import Any, override
+from typing import Any, TypedDict, override
 
 from nicegui import Client, app, events, ui
 
 import pages
+import sensitive_data
 
 
 class ChooseTopicPage(pages.Page, MutableMapping[str, Any]):
 
     def __init__(self, control_group: bool = False, client: Client | None = None):
-        self._topic_input_value: str = ""
+        self._ui_data_bus = TypedDict("ChooseTopicPageDict", {
+            "topic_input_value": str | None,
+            "topic_context_input_value": str | None,
+        })(
+            topic_input_value="",
+            topic_context_input_value="",
+        )
 
         super().__init__(control_group=control_group, client=client)
 
@@ -21,7 +27,9 @@ class ChooseTopicPage(pages.Page, MutableMapping[str, Any]):
 
     @override
     def save_progress(self):
-        app.storage.user["database_build"][pages.Pages.CHOOSE_TOPIC] = self._topic_input_value
+        build = pages.load_user_storage("database_build", dict[str, Any])
+        build[pages.Pages.CHOOSE_TOPIC] = str(self["topic_input_value"] or "").strip()
+        build["topic_context"] = str(self["topic_context_input_value"] or "").strip()
 
 
     @override
@@ -32,25 +40,45 @@ class ChooseTopicPage(pages.Page, MutableMapping[str, Any]):
             app.storage.user["database_build"] = {}
 
         topic: str | None = None
+        topic_context = ""
         if pages.Pages.CHOOSE_TOPIC in app.storage.user["database_build"]:
-            topic = pages.load_user_storage("database_build", dict[str, Any])[pages.Pages.CHOOSE_TOPIC]
+            build = pages.load_user_storage("database_build", dict[str, Any])
+            topic = build[pages.Pages.CHOOSE_TOPIC]
+            topic_context = str(build.get("topic_context", ""))
 
         with pages.MainCard(), ui.column():
             ui.markdown("Thema der Datenbank")
-            ui.label("Gib zuerst das Thema der Datenbank an.")
-
-            with ui.row():
-                ui.label("Thema:")
-                ui.input(value=topic, placeholder="Thema der Datenbank").bind_value_to(self, "topic_input_value")
+            ui.label("Gib das Thema und den gewünschten inhaltlichen Rahmen der Datenbank an.")
+            ui.input(value=topic, label="Thema", placeholder="z. B. Plattformspiele").bind_value_to(self, "topic_input_value")
+            ui.textarea(
+                value=topic_context,
+                label="Zusätzliche Beschreibung (optional)",
+                placeholder=("Beschreibe die Welt, den Bereich oder die Perspektive, die gemeint ist, "
+                             "sowie wichtige Begriffe und was nicht dazugehören soll."),
+                ).classes("w-full").bind_label_to(self, "topic_context_input_value")
+            ui.label("Wenn ausgefüllt, hilft die Beschreibung dabei, Tabellen und Begriffe genauer vorzuschlagen.")
 
             ui.button("Senden", on_click=lambda: self._next_page())
 
 
-        ui.keyboard(on_key=self._handle_key, ignore=[])
+        ui.keyboard(on_key=self._handle_key, ignore=["textarea"])
 
 
     def _next_page(self) -> None:
         """Saves topic that user chose and redirects to :class:`db_generation.gen_02_choose_tables_page`"""
+
+        if not str(self["topic_input_value"] or "").strip():
+            with ui.dialog() as dialog, ui.card(), ui.column():
+                ui.label("Bitte gib ein Thema für die Datenbank an.")
+                ui.button("Ok", on_click=dialog.close)
+            dialog.open()
+            return
+
+        if sensitive_data.check_sensitive_inputs([
+            ("Thema", str(self["topic_input_value"] or "")),
+            ("Zusätzliche Beschreibung", str(self["topic_context_input_value"] or "")),
+        ]):
+            return
 
         self.navigate_to(pages.Pages.CHOOSE_TABLES, prompt=True)
 
@@ -58,32 +86,3 @@ class ChooseTopicPage(pages.Page, MutableMapping[str, Any]):
     def _handle_key(self, e: events.KeyEventArguments) -> None:
         if e.action.keydown and e.key.enter:
             self._next_page()
-
-
-    def __getitem__(self, key: str) -> Any:
-        match key:
-            case _:
-                raise KeyError(f"{key} not found in ChooseTopicPage.")
-
-
-    def __setitem__(self, key: str, value: object) -> None:
-        match key:
-            case "topic_input_value":
-                if isinstance(value, type(self._topic_input_value)):
-                    self._topic_input_value = value
-                else:
-                    raise(TypeError(f"'{key}' has to be of type '{type(self._topic_input_value)}'."))
-            case _:
-                raise KeyError(f"{key} not found in ChooseTopicPage.")
-
-
-    def __delitem__(self, key: str):
-        raise RuntimeError("ChooseTopicPage cannot delete items in mapping!")
-
-
-    def __iter__(self):
-        yield "None"
-
-
-    def __len__(self) -> int:
-        return 0

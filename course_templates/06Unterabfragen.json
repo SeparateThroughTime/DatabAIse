@@ -1,59 +1,19 @@
 {
   "exercise_solutions":[
-    {
-      "sql_query": "SELECT [Tabelle1].[Spalte1], [Tabelle1].[Spalte2] FROM [Tabelle1] WHERE [Tabelle1].[Zahlenspalte] > (SELECT AVG([Tabelle1].[Zahlenspalte]) FROM [Tabelle1]);",
-      "text": false
-    },
-    {
-      "sql_query": "SELECT [Tabelle1].[Spalte1], [Tabelle1].[Spalte2] FROM [Tabelle1] WHERE [Tabelle1].[FremdschluesselZuTabelle2] IN (SELECT [Tabelle2].[Primaerschluessel] FROM [Tabelle2]);",
-      "text": false
-    },
-    {
-      "sql_query": "SELECT [Tabelle1].[Spalte1], [Tabelle1].[Spalte2], (SELECT COUNT(*) FROM [Tabelle2] WHERE [Tabelle1].[Primaerschluessel] = [Tabelle2].[FremdschluesselZuTabelle1]) AS [NeuerName1] FROM [Tabelle1];",
-      "text": false
-    },
-    {
-      "sql_query": "SELECT [Tabelle1].[Spalte1], [Tabelle1].[Spalte2] FROM [Tabelle1] WHERE EXISTS (SELECT 1 FROM [Tabelle2] WHERE [Tabelle2].[FremdschluesselZuTabelle1] = [Tabelle1].[Primaerschluessel]);",
-      "text": false
-    },
-    {
-      "sql_query": "SELECT [Tabelle1].[Spalte1], [Tabelle1].[Spalte2], [Subquery1].[NeuerName1] FROM [Tabelle1] JOIN (SELECT [Tabelle2].[FremdschluesselZuTabelle1], SUM([Tabelle2].[Zahlenspalte]) AS [NeuerName1] FROM [Tabelle2] GROUP BY [Tabelle2].[FremdschluesselZuTabelle1]) AS [Subquery1] ON [Tabelle1].[Primaerschluessel] = [Subquery1].[FremdschluesselZuTabelle1];",
-      "text": false
-    },
-    {
-      "sql_query": "SELECT [Tabelle1].[Spalte1] FROM [Tabelle1] WHERE [Tabelle1].[Spalte1] = (SELECT MAX([Tabelle1].[Spalte1]) FROM [Tabelle1]);",
-      "text": true
-    },
-    {
-      "sql_query": "SELECT [Tabelle1].[Spalte1], [Tabelle1].[Spalte2] FROM [Tabelle1] WHERE [Tabelle1].[Zahlenspalte] < (SELECT AVG([Tabelle2].[Zahlenspalte]) FROM [Tabelle2]);",
-      "text": true
-    },
-    {
-      "sql_query": "SELECT [Tabelle1].[Spalte1] FROM [Tabelle1] WHERE [Tabelle1].[FremdschluesselZuTabelle2] IS NOT NULL AND [Tabelle1].[FremdschluesselZuTabelle2] NOT IN (SELECT [Tabelle2].[Primaerschluessel] FROM [Tabelle2]);",
-      "text": true
-    },
-    {
-      "sql_query": "SELECT [Tabelle1].[Spalte1] FROM [Tabelle1] WHERE (SELECT COUNT(*) FROM [Tabelle2] WHERE [Tabelle2].[FremdschluesselZuTabelle1] = [Tabelle1].[Primaerschluessel]) = 0;",
-      "text": true
-    },
-    {
-      "sql_query": "SELECT [Tabelle1].[Spalte1] FROM [Tabelle1] WHERE [Tabelle1].[FremdschluesselZuTabelle2] IS NOT NULL AND NOT EXISTS (SELECT 1 FROM [Tabelle2] WHERE [Tabelle2].[Primaerschluessel] = [Tabelle1].[FremdschluesselZuTabelle2]);",
-      "text": true
-    },
-    {
-      "sql_query": "SELECT * FROM (SELECT [Tabelle1].[Spalte1], [Tabelle1].[Spalte2] FROM [Tabelle1] WHERE [Tabelle1].[Zahlenspalte] > [Int]) AS [TempTabelle] WHERE [TempTabelle].[Spalte2] LIKE '[Varchar]%';",
-      "text": true
-    },
-    {
-      "sql_query": "SELECT [Tabelle1].[Spalte1] FROM [Tabelle1] WHERE [Tabelle1].[Zahlenspalte] > (SELECT MAX([Tabelle2].[Zahlenspalte]) FROM [Tabelle2] WHERE [Tabelle2].[Textspalte] = '[Varchar]');",
-      "text": true
-    },
-    {
-      "sql_query": "SELECT [Tabelle1].[Spalte1] FROM [Tabelle1] WHERE NOT EXISTS (SELECT 1 FROM [Tabelle2] WHERE [Tabelle2].[FremdschluesselZuTabelle1] = [Tabelle1].[Primaerschluessel]);",
-      "text": true
-    },
-    {
-      "sql_query": "SELECT [Tabelle1].[Spalte1], [Tabelle1].[Spalte2] FROM [Tabelle1] WHERE [Tabelle1].[Zahlenspalte] > (SELECT AVG([Tabelle2].[Zahlenspalte]) FROM [Tabelle2] WHERE [Tabelle2].[FremdschluesselZuTabelle1] = [Tabelle1].[Primaerschluessel]);",
-      "text": true
-    }]
+    {"sql_query": "SELECT [Tabelle1].[Spalte1] FROM [Tabelle1] WHERE [Tabelle1].[Zahlenspalte] = (SELECT MAX([Tabelle1].[Zahlenspalte]) FROM [Tabelle1]);", "text": false},
+    {"sql_query": "SELECT [Tabelle1].[Spalte1], [Tabelle1].[Spalte2] FROM [Tabelle1] WHERE [Tabelle1].[Zahlenspalte] > (SELECT AVG([Tabelle1].[Zahlenspalte]) FROM [Tabelle1]);", "text": false},
+    {"sql_query": "SELECT [Tabelle1].[Spalte1], [Tabelle1].[Spalte2] FROM [Tabelle1] WHERE [Tabelle1].[FremdschluesselZuTabelle2] IN (SELECT [Tabelle2].[Primaerschluessel] FROM [Tabelle2]);", "text": false},
+    {"sql_query": "SELECT [Tabelle1].[Spalte1] FROM [Tabelle1] WHERE EXISTS (SELECT 1 FROM [Tabelle2] WHERE [Tabelle2].[FremdschluesselZuTabelle1] = [Tabelle1].[Primaerschluessel]);", "text": false},
+    {"sql_query": "SELECT [Tabelle1].[Spalte1] FROM [Tabelle1] WHERE NOT EXISTS (SELECT 1 FROM [Tabelle2] WHERE [Tabelle2].[FremdschluesselZuTabelle1] = [Tabelle1].[Primaerschluessel]);", "text": false},
+    {"sql_query": "SELECT [Tabelle1].[Spalte1], [Tabelle1].[Spalte2] FROM [Tabelle1] WHERE [Tabelle1].[Zahlenspalte] < (SELECT AVG([Tabelle2].[Zahlenspalte]) FROM [Tabelle2]);", "text": true},
+    {"sql_query": "SELECT [Tabelle1].[Spalte1] FROM [Tabelle1] WHERE [Tabelle1].[FremdschluesselZuTabelle2] IS NOT NULL AND [Tabelle1].[FremdschluesselZuTabelle2] NOT IN (SELECT [Tabelle2].[Primaerschluessel] FROM [Tabelle2]);", "text": true},
+    {"sql_query": "SELECT [Tabelle1].[Spalte1], (SELECT COUNT(*) FROM [Tabelle2] WHERE [Tabelle1].[Primaerschluessel] = [Tabelle2].[FremdschluesselZuTabelle1]) AS [NeuerName1] FROM [Tabelle1];", "text": true},
+    {"sql_query": "SELECT [Tabelle1].[Spalte1] FROM [Tabelle1] WHERE (SELECT COUNT(*) FROM [Tabelle2] WHERE [Tabelle2].[FremdschluesselZuTabelle1] = [Tabelle1].[Primaerschluessel]) = 0;", "text": true},
+    {"sql_query": "SELECT [Tabelle1].[Spalte1] FROM [Tabelle1] WHERE EXISTS (SELECT 1 FROM [Tabelle2] WHERE [Tabelle2].[FremdschluesselZuTabelle1] = [Tabelle1].[Primaerschluessel] AND [Tabelle2].[Zahlenspalte] > [Int]);", "text": true},
+    {"sql_query": "SELECT * FROM (SELECT [Tabelle1].[Spalte1], [Tabelle1].[Spalte2], [Tabelle2].[Spalte1] FROM [Tabelle1] JOIN [Relationstabelle] ON [Relationstabelle].[FremdschluesselZuTabelle1] = [Tabelle1].[Primaerschluessel] JOIN [Tabelle2] ON [Relationstabelle].[FremdschluesselZuTabelle2] = [Tabelle2].[Primaerschluessel] WHERE [Tabelle1].[Zahlenspalte] > [Int]) AS [TempTabelle] WHERE [TempTabelle].[Spalte2] LIKE '[Varchar]%';", "text": true},
+    {"sql_query": "SELECT [Tabelle1].[Spalte1] FROM [Tabelle1] JOIN [Relationstabelle] ON [Relationstabelle].[FremdschluesselZuTabelle1] = [Tabelle1].[Primaerschluessel] JOIN [Tabelle2] ON [Relationstabelle].[FremdschluesselZuTabelle2] = [Tabelle2].[Primaerschluessel] WHERE [Tabelle1].[Zahlenspalte] > (SELECT MAX([Tabelle2].[Zahlenspalte]) FROM [Tabelle2] WHERE [Tabelle2].[Textspalte] = '[Varchar]');", "text": true},
+    {"sql_query": "SELECT [Tabelle1].[Spalte1], [Subquery1].[NeuerName1] FROM [Tabelle1] JOIN (SELECT [Tabelle2].[FremdschluesselZuTabelle1], SUM([Tabelle2].[Zahlenspalte]) AS [NeuerName1] FROM [Tabelle2] GROUP BY [Tabelle2].[FremdschluesselZuTabelle1]) AS [Subquery1] ON [Tabelle1].[Primaerschluessel] = [Subquery1].[FremdschluesselZuTabelle1] WHERE [Subquery1].[NeuerName1] > [Int];", "text": true},
+    {"sql_query": "SELECT [Tabelle1].[Spalte1], [Tabelle1].[Spalte2] FROM [Tabelle1] WHERE [Tabelle1].[Zahlenspalte] > (SELECT AVG([Tabelle2].[Zahlenspalte]) FROM [Tabelle2] JOIN [Relationstabelle] AS [SubqueryRelation] ON [SubqueryRelation].[FremdschluesselZuTabelle2] = [Tabelle2].[Primaerschluessel] WHERE [SubqueryRelation].[FremdschluesselZuTabelle1] = [Tabelle1].[Primaerschluessel]) ORDER BY [Tabelle1].[Zahlenspalte] DESC;", "text": true},
+    {"sql_query": "SELECT [Tabelle1].[Spalte1], [Tabelle1].[Spalte2], [Subquery1].[AnzahlName] FROM [Tabelle1] JOIN (SELECT [Tabelle2].[FremdschluesselZuTabelle1], COUNT(*) AS [AnzahlName] FROM [Tabelle2] WHERE [Tabelle2].[Zahlenspalte] >= [Int] GROUP BY [Tabelle2].[FremdschluesselZuTabelle1] HAVING COUNT(*) >= [Int]) AS [Subquery1] ON [Tabelle1].[Primaerschluessel] = [Subquery1].[FremdschluesselZuTabelle1] WHERE EXISTS (SELECT 1 FROM [Tabelle2] AS [Pruefung] WHERE [Pruefung].[FremdschluesselZuTabelle1] = [Tabelle1].[Primaerschluessel] AND [Pruefung].[Zahlenspalte] > (SELECT AVG([Tabelle2].[Zahlenspalte]) FROM [Tabelle2])) ORDER BY [Subquery1].[AnzahlName] DESC, [Tabelle1].[Spalte1] ASC;", "text": true}
+  ]
 }

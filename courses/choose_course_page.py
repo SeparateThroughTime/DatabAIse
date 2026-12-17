@@ -44,6 +44,7 @@ class ChooseCoursePage(pages.Page):
             raise
 
         app.storage.user["course_name"] = self._course_name
+        app.storage.user["course_number"] = self._course_number
 
         if self._control_group:
             try:

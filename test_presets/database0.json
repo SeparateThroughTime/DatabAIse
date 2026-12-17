@@ -1,0 +1,13 @@
+{
+  "topic": "Bibliothek",
+  "tables": [
+    "buch",
+    "leser",
+    "ausleihe",
+    "autor",
+    "verlag",
+    "kategorie",
+    "buch_autor",
+    "buch_kategorie"
+  ]
+}

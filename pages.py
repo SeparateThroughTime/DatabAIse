@@ -4,7 +4,7 @@ This module defines the hierarchy of alle pages. Each function with
 :code:`@ui.page("path")` builds a page for the specific path.
 """
 from abc import ABC, abstractmethod
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Mapping, MutableMapping
 from enum import StrEnum
 from pathlib import Path
 from typing import (
@@ -32,15 +32,12 @@ class Pages(StrEnum):
     CREATE_DATABASE = "create_database"
     UPLOAD_DATABASE = "upload_database"
     TOKEN_TRACKER = "token_tracker"
+    TEST_AGENTS = "test_agents"
 
 import logger_module
 
 
-class Page(ABC):
-
-    _control_group: bool
-    _nav_list: list[Pages]
-    _prompt: bool
+class Page(ABC, MutableMapping[str, Any]):
 
     @property
     def nav_list(self) -> list[Pages]:
@@ -66,8 +63,13 @@ class Page(ABC):
 
 
     def __init__(self, control_group: bool = False, client: Client | None = None):
+        self._nav_list: list[Pages]
+        self._control_group: bool = control_group
+        self._ui_data_bus: Mapping[str, Any]
+        if not hasattr(self, "_ui_data_bus"):
+            self._ui_data_bus = {}
         self.nav_list = None
-        self._control_group = control_group
+        
 
         if client:
             client.content.classes('items-center')
@@ -209,6 +211,27 @@ class Page(ABC):
             ui.label("developed by David Seßner")
 
 
+    def __getitem__(self, key: str) -> Any:
+        return self._ui_data_bus.get(key)
+
+
+    def __setitem__(self, key: str, value: object) -> None:
+        if isinstance(value, type(self._ui_data_bus.get(key))):
+            self._ui_data_bus.update({key: value}) # pyright: ignore
+
+
+    def __delitem__(self, key: str):
+        raise RuntimeError("Page cannot delete items in mapping!")
+
+
+    def __iter__(self):
+        return iter(self._ui_data_bus)
+
+
+    def __len__(self) -> int:
+        return len(self._ui_data_bus)
+
+
 class ErrorLabel(Label):
 
     def __init__(self, text: str = ''):
@@ -291,6 +314,8 @@ from db_generation import (
     upload_page,
 )
 from licenses import licenses
+from test_databaise_agents import TestDatabAIseAgentsPage
+from token_usage_page import TokenUsagePage
 
 PRETEST_LINK: str = "https://cryptpad.fr/form/#/2/form/view/rEpyzVy1ixXJbHELucLHyHNXjWjd9ByDePDkkDOu2C0/"
 POSTTEST_LINK: str = "https://cryptpad.fr/form/#/2/form/view/v1pD9HRuMrT9mytSd2yxBCkn9T6rXGQCr21Pndo-Lk8/"
@@ -309,6 +334,7 @@ _PAGE_LINKS_EXPERIMENTAL_GROUP = {
     Pages.CREATE_DATABASE: "/a/Datenbank",
     Pages.UPLOAD_DATABASE: "/a/Upload",
     Pages.TOKEN_TRACKER: "/a/KI-Nutzung",
+    Pages.TEST_AGENTS: "/a/Agent-Test"
 }
 
 _PAGE_LINKS_CONTROL_GROUP = {
@@ -330,6 +356,7 @@ _PAGE_TITLE = {
     Pages.CREATE_DATABASE: "Finalisierung",
     Pages.UPLOAD_DATABASE: "Upload",
     Pages.TOKEN_TRACKER: "KI-Nutzung",
+    Pages.TEST_AGENTS: "Agent-Test",
 }
 
 
@@ -454,9 +481,11 @@ def _b_licenses(client: Client) -> None:
 
 @ui.page(_PAGE_LINKS_EXPERIMENTAL_GROUP[Pages.TOKEN_TRACKER])
 def _a_token_tracker(client: Client) -> None:
-    from token_usage_page import TokenUsagePage
-
     TokenUsagePage(client=client)
+
+@ui.page(_PAGE_LINKS_EXPERIMENTAL_GROUP[Pages.TEST_AGENTS])
+def _a_test_agents(client: Client) -> None:
+    TestDatabAIseAgentsPage(client=client)
 
 
 @ui.page(_PAGE_LINKS_EXPERIMENTAL_GROUP[Pages.CHOOSE_ATTRIBUTES])

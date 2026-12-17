@@ -18,6 +18,12 @@ class Course(BaseModel):
     exercises: list[str]
 
 
+class CourseTableSelection(BaseModel):
+    """Table names selected for one course."""
+
+    table_names: list[str]
+
+
 class _Solution(BaseModel):
     """BaseModel for single exercise solutions with 'text' boolean to indicate
     complexity of the exercise.
@@ -44,6 +50,54 @@ class CourseTemplate(BaseModel):
     """
 
     exercise_solutions: list[_Solution]
+
+
+class EntityMeaning(BaseModel):
+    """Meaning of one entity/table in the exact database domain."""
+
+    table_name: str
+    meaning: str
+
+
+class AttributeMeaning(BaseModel):
+    """Meaning of one attribute within a specific table."""
+
+    table_name: str
+    attribute_name: str
+    meaning: str
+
+
+class VocabularyEntry(BaseModel):
+    """One domain-specific term and its exact meaning."""
+
+    term: str
+    meaning: str
+
+
+class ForbiddenSynonym(BaseModel):
+    """Terms that must not replace an exact domain term."""
+
+    exact_term: str
+    forbidden_terms: list[str]
+
+
+class DatabaseContext(BaseModel):
+    """Domain guidance shared by database and course generation agents.
+
+    :ivar domain_summary: Short description of the exact domain represented.
+    :ivar entity_meanings: Meanings of entity/table names in this domain.
+    :ivar attribute_meanings: Meanings of attributes within their tables.
+    :ivar vocabulary: Domain-specific terms and their exact meanings.
+    :ivar forbidden_synonyms: Forbidden substitutions for exact domain terms.
+    :ivar out_of_scope: User-identified exclusions used as modeling guidance.
+    """
+
+    domain_summary: str
+    entity_meanings: list[EntityMeaning] = Field(default_factory=list[EntityMeaning])
+    attribute_meanings: list[AttributeMeaning] = Field(default_factory=list[AttributeMeaning])
+    vocabulary: list[VocabularyEntry] = Field(default_factory=list[VocabularyEntry])
+    forbidden_synonyms: list[ForbiddenSynonym] = Field(default_factory=list[ForbiddenSynonym])
+    out_of_scope: list[str] = Field(default_factory=list)
 
 
 class DataEntry(BaseModel):
@@ -164,6 +218,7 @@ class DatabaseStructure0(BaseModel):
     :ivar tables: List of table names."""
     topic: str
     tables: list[str]
+    context: DatabaseContext | None = None
 
 
 class DatabaseStructure1(BaseModel):
@@ -175,6 +230,7 @@ class DatabaseStructure1(BaseModel):
 
     topic: str
     tables: list[Table1]
+    context: DatabaseContext | None = None
 
 
 class DatabaseStructure2(BaseModel):
@@ -186,6 +242,7 @@ class DatabaseStructure2(BaseModel):
 
     topic: str
     tables: list[Table2]
+    context: DatabaseContext | None = None
 
 
 ORPHANED_MIN = 3
@@ -203,6 +260,7 @@ class DatabaseStructure3(BaseModel):
 
     topic: str
     tables: list[Table3]
+    context: DatabaseContext | None = None
 
     @model_validator(mode="after")
     def validate_stray_records(self) -> "DatabaseStructure3":

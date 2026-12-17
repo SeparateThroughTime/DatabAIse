@@ -7,6 +7,7 @@ from nicegui.elements.input import Input
 
 import databaise
 import pages
+import sensitive_data
 from base_models import DatabaseStructure0, DatabaseStructure1, Table1
 
 
@@ -15,6 +16,8 @@ class ChooseAttributesPage(pages.Page):
     _pre_database_build: DatabaseStructure0
     _post_database_build: DatabaseStructure1
     _table_uis: list["ChooseAttributesPage.TableUI"]
+    _generated_attributes: list[list[str]]
+    _user_edited_attributes: dict[tuple[int, int], str]
 
     def _nav_list_setter(self, val: None):
         self._nav_list = pages.generate_dynamic_db_generation_nav_list(
@@ -39,6 +42,11 @@ class ChooseAttributesPage(pages.Page):
                 app.storage.user["database_build"][pages.Pages.CHOOSE_ATTRIBUTES])
             topic = self._post_database_build.topic
             tables = self._post_database_build.tables
+        self._generated_attributes = [
+            list(table.attributes) if isinstance(table, Table1) else []
+            for table in tables
+        ]
+        self._user_edited_attributes = {}
 
         with pages.MainCard():
             with ui.column().classes("items-start", remove="items-center"), ui.row().classes("justify-between"):
@@ -62,6 +70,8 @@ class ChooseAttributesPage(pages.Page):
 
     async def _start_prompt(self) -> None:
         self._post_database_build = await databaise.db_create_attributes(self._pre_database_build)
+        self._generated_attributes = [list(table.attributes) for table in self._post_database_build.tables]
+        self._user_edited_attributes.clear()
         for table_ui, table in zip(self._table_uis, self._post_database_build.tables):
             table_ui.table_attributes = table.attributes
             table_ui.refresh()
@@ -122,11 +132,19 @@ class ChooseAttributesPage(pages.Page):
 
     def _on_add_button_click(self, table_number: int) -> None:
         self._post_database_build.tables[table_number].attributes.append("")
+        self._generated_attributes[table_number].append("")
         self._table_uis[table_number].refresh()
 
     def _on_remove_button_click(self, table_number: int, attribute_number: int) -> None:
         self._post_database_build.tables[table_number].attributes.pop(
             attribute_number)
+        self._generated_attributes[table_number].pop(attribute_number)
+        self._user_edited_attributes = {
+            (edited_table, edited_attribute - 1 if edited_table == table_number and edited_attribute > attribute_number
+             else edited_attribute): value
+            for (edited_table, edited_attribute), value in self._user_edited_attributes.items()
+            if (edited_table, edited_attribute) != (table_number, attribute_number)
+        }
         self._table_uis[table_number].refresh()
 
     def _handle_key(self, e: events.KeyEventArguments) -> None:
@@ -135,9 +153,21 @@ class ChooseAttributesPage(pages.Page):
 
     def _on_input_value_change(self, table_number: int, attribute_number: int, value: str) -> None:
         self._post_database_build.tables[table_number].attributes[attribute_number] = value
+        generated_value = self._generated_attributes[table_number][attribute_number]
+        key = (table_number, attribute_number)
+        if value == generated_value:
+            self._user_edited_attributes.pop(key, None)
+        else:
+            self._user_edited_attributes[key] = value
 
     def _next_page(self) -> None:
         """Saves attributes and redirects to :class:`db_generation.gen_04_create_database_page`"""
+
+        if sensitive_data.check_sensitive_inputs([
+            (f"Attribut {attribute_number + 1} in Tabelle {table_number + 1}", value)
+            for (table_number, attribute_number), value in self._user_edited_attributes.items()
+        ]):
+            return
 
         if any(len(table.attributes) < 1 for table in self._post_database_build.tables):
             with ui.dialog() as dialog, ui.card(), ui.column():

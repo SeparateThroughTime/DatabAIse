@@ -7,11 +7,10 @@
 """
 import json
 import logging
-import sqlite3
 import warnings
 from collections.abc import MutableMapping
 from enum import Enum
-from sqlite3 import Connection, DatabaseError
+from sqlite3 import Connection
 from typing import Any, cast, override
 
 import pandas
@@ -38,33 +37,50 @@ class CoursePage(pages.Page, MutableMapping[str, object]):
 
     def __init__(self, control_group: bool=False, client: Client | None=None):
         self._database_instance: Connection
-        self._sql_errors: list[tuple[str, DatabaseError]]
-
         self._sql_string: str
         self._database_structure: DatabaseStructure3
+        self._course_database_structure: DatabaseStructure3 | None
+        self._course_table_names: list[str]
+        self._course_number: int
         self._course: Course
         self._sample_solutions: CourseTemplate
         self._course_name: str
         self._user_answers: list[tuple[str, Proofreading] | None]
         self._symbol_controls_id: int
-        self._exercise_pointer: int = 1
         self._course_template: CourseTemplate
+        self._result_table_rows: list[dict[str, Any]] = []
+        self._result_table_columns: list[dict[str, Any]] = []
 
         # Primary use for nicegui bindings
-        self._user_input: str = ""
-        self._sql_input_id: int
-        self._symbol_visible: bool = False
-        self._result_table_visible: bool
-        self._result_table_rows: list[dict[str, Any]]
-        self._result_table_columns: list[dict[str, Any]]
-        self._feedback_label_text: str
-        self._error_feedback_label_visible: bool = False
-        self._success_feedback_label_visible: bool = False
-        self._wrong_feedback_label_visible: bool = False
-        self._previous_button_enabled: bool = True
-        self._next_button_text: str = "Nächste Aufgabe"
+        self._ui_data_bus = TypedDict("CoursePageDict", {
+            "story": str,
+            "user_input": str,
+            "sql_input_id": int,
+            "symbol_visible": bool,
+            "result_table_visible": bool,
+            "feedback_label_text": str,
+            "error_feedback_label_visible": bool,
+            "success_feedback_label_visible": bool,
+            "wrong_feedback_label_visible": bool,
+            "previous_button_enabled": bool,
+            "next_button_text": str,
+            "exercise_pointer": int,
+        })(
+            story="",
+            user_input="",
+            sql_input_id=-1,
+            symbol_visible=False,
+            result_table_visible=False,
+            feedback_label_text="",
+            error_feedback_label_visible=False,
+            success_feedback_label_visible=False,
+            wrong_feedback_label_visible=False,
+            previous_button_enabled=True,
+            next_button_text="Nächste Aufgabe",
+            exercise_pointer=1,
+            )
 
-        super().__init__(control_group= control_group, client=client)
+        super().__init__(control_group=control_group, client=client)
 
 
     def _nav_list_setter(self, val: None):
@@ -88,19 +104,33 @@ class CoursePage(pages.Page, MutableMapping[str, object]):
             else DatabaseStructure3.model_validate(database_build[pages.Pages.UPLOAD_DATABASE])
         self._course_template \
             = CourseTemplate.model_validate_json(pages.load_user_storage("course_template", str))
+        self._course_number = pages.load_user_storage(
+            "course_number",
+            int,
+            int(self._course_name.split(":", maxsplit=1)[0].split()[-1]),
+        )
+        saved_course = pages.load_user_storage("courses", dict[str, dict[str, Any]]).get(self._course_name, {})
+        self._course_table_names = saved_course.get("table_names", [])
+        try:
+            self._course_database_structure = (
+                databaise.course_database_subset(
+                    self._database_structure,
+                    self._course_table_names,
+                    self._course_number,
+                )
+                if self._course_table_names
+                else None
+            )
+        except ValueError:
+            logger.info("Saved course table selection is outdated; generating a new course.")
+            self._course_table_names = []
+            self._course_database_structure = None
+            app.storage.user["courses"].pop(self._course_name, None) # pyright: ignore[reportUnknownMemberType]
 
-        logger.debug(f"Creating virtual database with SQL file:\n{self._sql_string}")
-        self._database_instance = sqlite3.connect(":memory:")
-        self._sql_errors = []
-        for query in self._sql_string.splitlines()[2:]:
-            try:
-                self._database_instance.execute(query)
-            except DatabaseError as e:
-                # raising error here would lead to error on page loading. Sql errors are mostly due to an error of
-                # AI content. The error is raised later, so the user will get a notification but can proceed if possible.
-                self._sql_errors.append((query, e))
-        self._database_instance.commit()
-        logger.info("Virtual database connected.")
+        self._database_instance = databaise.create_virtual_database(
+            self._sql_string,
+            set(self._course_table_names) if self._course_table_names else None,
+        )
 
         ui.keyboard(on_key=self._handle_key)
         with pages.MainCard():
@@ -131,8 +161,8 @@ class CoursePage(pages.Page, MutableMapping[str, object]):
                     ui.restructured_text("").bind_content_from(self, "exercise")
                     with ui.row().classes("w-full no-wrap gap-2"):
                         sql_input = ui.textarea(on_change=self._on_sql_input_change).classes("grow min-w-0"
-                            ).bind_value(self, "sql_input")
-                        self._sql_input_id = sql_input.id
+                            ).bind_value(self, "user_input")
+                        self["sql_input_id"] = sql_input.id
                         with ui.grid(columns=2).classes("w-fit shrink-0 gap-1", remove="w-full"
                                                         ) as symbol_controls:
                             symbol_controls.bind_visibility_from(self, "symbol_visible")
@@ -152,19 +182,9 @@ class CoursePage(pages.Page, MutableMapping[str, object]):
                     self._result_table()
 
                 with ui.card(), ui.column():
-                    ui.markdown("Tabellen der Datenbank").classes("text-h5")
+                    ui.markdown("Tabellen der Datenbank für diesen Kurs").classes("text-h5")
                     with ui.row():
-                        db_source = pages.Pages.CREATE_DATABASE if pages.Pages.CREATE_DATABASE in \
-                            app.storage.user["database_build"] else pages.Pages.UPLOAD_DATABASE
-                        self._database_structure = DatabaseStructure3.model_validate(
-                            app.storage.user["database_build"][db_source])
-                        for table in self._database_structure.tables:
-                            with ui.expansion(table.name).props('expand-icon-class="text-white"').classes(
-                                    'bg-secondary text-white'):
-                                ui.table(columns=[{'name': "name", 'label': "Spalte", 'field': "name"},
-                                                  {'name': "type", 'label': "Typ", 'field': "type"}],
-                                         rows=[{"name": attribute.name, "type": attribute.type}
-                                                  for attribute in table.attributes]).classes('bg-secondary text-white')
+                        self._course_tables()
 
         if self._course_name in app.storage.user["courses"]:
             self._load_course_safe()
@@ -178,12 +198,26 @@ class CoursePage(pages.Page, MutableMapping[str, object]):
         try:
             rows = self._result_table_rows
             columns = self._result_table_columns
-            visible = self._result_table_visible
+            visible = self["result_table_visible"]
         except AttributeError:
             rows: list[dict[str, Any]] = [{}]
             columns: list[dict[str, Any]] = [{}]
             visible = False
         ui.table(rows=rows, columns=columns).set_visibility(visible)
+
+
+    @ui.refreshable_method
+    def _course_tables(self) -> None:
+        if self._course_database_structure is None:
+            return
+        
+        for table in self._course_database_structure.tables:
+            with ui.expansion(table.name).props('expand-icon-class="text-white"').classes(
+                    'bg-secondary text-white'):
+                ui.table(columns=[{'name': "name", 'label': "Spalte", 'field': "name"},
+                                    {'name': "type", 'label': "Typ", 'field': "type"}],
+                            rows=[{"name": attribute.name, "type": attribute.type}
+                                    for attribute in table.attributes]).classes('bg-secondary text-white')
         
 
     def _finished_course(self) -> None:
@@ -264,40 +298,41 @@ class CoursePage(pages.Page, MutableMapping[str, object]):
         feedback whether there answer is correct.
         """
 
-        correct_query: str = self._sample_solutions.exercise_solutions[self._exercise_pointer - 1].sql_query
+        correct_query: str = self._sample_solutions.exercise_solutions[
+            cast(int, self["exercise_pointer"]) - 1].sql_query
         correct_result: DataFrame = pandas.read_sql_query(correct_query, self._database_instance) # pyright: ignore[reportUnknownMemberType]
-        if self._user_input == "":
+        if self["user_input"] == "":
             logger.debug("Method ran with empty user_input and aborts.")
             return
 
-        self._feedback_label_text = ""
-        self._error_feedback_label_visible = False
-        self._success_feedback_label_visible = False
-        self._wrong_feedback_label_visible = False
+        self["feedback_label_text"] = ""
+        self["error_feedback_label_visible"] = False
+        self["success_feedback_label_visible"] = False
+        self["wrong_feedback_label_visible"] = False
 
         try:
-            user_result: DataFrame = pandas.read_sql_query(self._user_input, self._database_instance) # pyright: ignore[reportUnknownMemberType]
+            user_result: DataFrame = pandas.read_sql_query(self["user_input"], self._database_instance) # pyright: ignore[reportUnknownMemberType]
         except pandas.errors.DatabaseError as e:
-            self._feedback_label_text = str(e)
-            self._error_feedback_label_visible = True
-            self._result_table_visible = False
-            self._user_answers[self._exercise_pointer - 1] = (self._user_input, Proofreading.SYNTAX)
+            self["feedback_label_text"] = str(e)
+            self["error_feedback_label_visible"] = True
+            self["result_table_visible"] = False
+            self._user_answers[self["exercise_pointer"] - 1] = (self["user_input"], Proofreading.SYNTAX)
         else:
             with warnings.catch_warnings(record=False):
                 warnings.simplefilter("ignore")
                 self._result_table_rows, self._result_table_columns = self._pandas_df_to_rows_and_columns(user_result)
             if correct_result.equals(user_result):
-                self._feedback_label_text = "Deine Antwort ist richtig!"
-                self._success_feedback_label_visible = True
-                self._user_answers[self._exercise_pointer - 1] = (self._user_input, Proofreading.CORRECT)
+                self["feedback_label_text"] = "Deine Antwort ist richtig!"
+                self["success_feedback_label_visible"] = True
+                self._user_answers[self["exercise_pointer"] - 1] = (self["user_input"], Proofreading.CORRECT)
             else:
-                self._feedback_label_text = ("Dein Ergebnis stimmt noch nicht mit den Lösungen überein.\n"
+                self["feedback_label_text"] = ("Dein Ergebnis stimmt noch nicht mit den Lösungen überein.\n"
                                             "Überprüfe, ob du einen Fehler gemacht hast. Falls du trotzdem glaubst, "
                                             "dass deine Eingabe korrekt ist, frage bei deiner Lehrkraft nach. Da "
                                             "die Aufgaben KI-generiert sind, könnte auch die Lösung falsch sein.")
-                self._wrong_feedback_label_visible = True
-                self._user_answers[self._exercise_pointer - 1] = (self._user_input, Proofreading.WRONG)
-            self._result_table_visible = True
+                self["wrong_feedback_label_visible"] = True
+                self._user_answers[self["exercise_pointer"] - 1] = (self["user_input"], Proofreading.WRONG)
+            self["result_table_visible"] = True
         finally:
             self._result_table.refresh()
             app.storage.user["courses"][self._course_name]["user_answers"] = self._user_answers
@@ -306,39 +341,39 @@ class CoursePage(pages.Page, MutableMapping[str, object]):
     def _load_exercise(self, increment: int = 0) -> None:
         """Triggered from the next_button to display next exercise."""
 
-        self._exercise_pointer += increment
-        app.storage.user["courses"][self._course_name]["exercise_pointer"] = self._exercise_pointer
+        self["exercise_pointer"] += increment
+        app.storage.user["courses"][self._course_name]["exercise_pointer"] = self["exercise_pointer"]
 
-        if self._exercise_pointer > len(self._course.exercises):
+        if self["exercise_pointer"] > len(self._course.exercises):
             self._finished_course()
             return
 
-        if self._exercise_pointer >= len(self._course.exercises):
-            self._next_button_text = "Kurs abschließen"
+        if self["exercise_pointer"] >= len(self._course.exercises):
+            self["next_button_text"] = "Kurs abschließen"
         else:
-            self._next_button_text = "Nächste Aufgabe"
+            self["next_button_text"] = "Nächste Aufgabe"
 
-        if self._exercise_pointer - 1 <= 0:
-            self._previous_button_enabled = False
+        if self["exercise_pointer"] - 1 <= 0:
+            self["previous_button_enabled"] = False
         else:
-            self._previous_button_enabled = True
+            self["previous_button_enabled"] = True
 
-        if self._exercise_pointer - 1 > len(self._course.exercises):
+        if self["exercise_pointer"] - 1 > len(self._course.exercises):
             return
 
-        self._result_table_visible = False
-        self._feedback_label_text = ""
-        self._error_feedback_label_visible = False
-        self._success_feedback_label_visible = False
-        self._wrong_feedback_label_visible = False
-        self._user_input = ""
+        self["result_table_visible"] = False
+        self["feedback_label_text"] = ""
+        self["error_feedback_label_visible"] = False
+        self["success_feedback_label_visible"] = False
+        self["wrong_feedback_label_visible"] = False
+        self["user_input"] = ""
 
         self._result_table.refresh()
 
-        user_answer = self._user_answers[self._exercise_pointer - 1]
+        user_answer = self._user_answers[cast(int, self["exercise_pointer"]) - 1]
         if user_answer is not None:
-            (self._user_input, _) = (self._user_answers[self._exercise_pointer - 1] or ("", None))
-            if self._user_input:
+            (self["user_input"], _) = (self._user_answers[self["exercise_pointer"] - 1] or ("", None))
+            if self["user_input"]:
                 logger.info("Found user answer for exercise.")
                 self._run_sql()
 
@@ -346,33 +381,42 @@ class CoursePage(pages.Page, MutableMapping[str, object]):
     async def _generate_course(self) -> None:
         """Start prompt and update page afterward."""
 
-        if self._sql_errors:
-            with ui.dialog() as dialog, ui.card(), ui.column():
-                ui.markdown("Fehler beim Laden der Datenbank")
-                ui.restructured_text("Ein oder mehrere Fehler sind beim Ausführen der SQL-Datei aufgetreten. "
-                                     "Vermutlich liegt dies an einem Fehler der KI während dem Erstellen der "
-                                     "Datenbank. "
-                                     "Die könnte sich auf die Funktionsweise des Kurses auswirken. "
-                                     "Falls es zu schwerwiegenden Problemen kommt, muss eine neue Datenbank generiert "
-                                     "werden.\n\n"
-                                     "Fehler:")
-                for query, error in self._sql_errors:
-                    pages.ErrorLabel(f"Query: '{query}'\nError: '{error}'")
-                ui.button("Ok :(", on_click=dialog.close)
-            await dialog.open()
-
-        app.storage.user["courses"][self._course_name] = {}
+        table_selection = await databaise.course_select_tables(
+            self._database_structure,
+            self._course_template,
+            self._course_number,
+        )
+        self._course_table_names = table_selection.table_names
+        self._course_database_structure = databaise.course_database_subset(
+            self._database_structure,
+            self._course_table_names,
+            self._course_number,
+        )
+        self._database_instance.close()
+        self._database_instance = databaise.create_virtual_database(
+            self._sql_string,
+            set(self._course_table_names),
+        )
+        self._course_tables.refresh()
+        app.storage.user["courses"][self._course_name] = {
+            "table_names": self._course_table_names,
+        }
+        assert self._course_database_structure is not None
         logger.info("Start AI call for sample solutions.")
         self._sample_solutions = await databaise.course_create_sample_solutions(
-            self._database_structure, self._course_template)
+            self._course_database_structure, self._course_template)
         logger.info("Sample solutions generated.")
         app.storage.user["courses"][self._course_name]["sample_solutions"] = self._sample_solutions.model_dump_json()
         logger.info("Start AI call for course generation.")
-        self._course = await databaise.course_create_exercise(self._sample_solutions, self._database_structure)
+        self._course = await databaise.course_create_exercise(
+            self._sample_solutions,
+            self._course_database_structure,
+        )
+        self["story"] = self._course.story
         logger.info("Course generated.")
         app.storage.user["courses"][self._course_name]["course"] = self._course.model_dump_json()
         self._user_answers = [None for _ in self._course.exercises]
-        self._exercise_pointer = 1
+        self["exercise_pointer"] = 1
 
         self._ready()
 
@@ -397,17 +441,29 @@ class CoursePage(pages.Page, MutableMapping[str, object]):
         try:
             course_data: dict[str, Any] = pages.load_user_storage(
                 "courses", dict[str, dict[str, Any]])[self._course_name]
+            self._course_table_names = course_data["table_names"]
+            self._course_database_structure = databaise.course_database_subset(
+                self._database_structure,
+                self._course_table_names,
+                self._course_number,
+            )
+            self._database_instance.close()
+            self._database_instance = databaise.create_virtual_database(
+                self._sql_string,
+                set(self._course_table_names),
+            )
+            self._course_tables.refresh()
             self._sample_solutions = CourseTemplate.model_validate_json(course_data["sample_solutions"])
             self._course = Course.model_validate_json(course_data["course"])
             self._user_answers = course_data["user_answers"]
-            self._exercise_pointer = course_data["exercise_pointer"]
-            self._exercise_pointer = ((self._exercise_pointer - 1) % len(self._course.exercises)) + 1
-        except KeyError:
+            self["exercise_pointer"] = course_data["exercise_pointer"]
+            self["exercise_pointer"] = ((self["exercise_pointer"] - 1) % len(self._course.exercises)) + 1
+        except (KeyError, ValueError):
             logger.exception("Error on loading course. Generating new course to proceed.")
             ui.timer(0.1, self._generate_course, once=True)
         else:
-            self._exercise_pointer = course_data["exercise_pointer"]
-            self._exercise_pointer = ((self._exercise_pointer - 1) % len(self._course.exercises)) + 1
+            self["exercise_pointer"] = course_data["exercise_pointer"]
+            self["exercise_pointer"] = ((self["exercise_pointer"] - 1) % len(self._course.exercises)) + 1
             self._ready()
 
 
@@ -439,22 +495,22 @@ class CoursePage(pages.Page, MutableMapping[str, object]):
             }})()"""))
             if not isinstance(initial_visibility, bool):
                 raise RuntimeError("Could not determine SQL symbol button visibility")
-            self._symbol_visible = initial_visibility
-            app.storage.user["symbol_visible"] = self._symbol_visible
+            self["symbol_visible"] = initial_visibility
+            app.storage.user["symbol_visible"] = initial_visibility
         
         else:
-            self._symbol_visible = pages.load_user_storage("symbol_visible", bool, False)
+            self["symbol_visible"] = pages.load_user_storage("symbol_visible", bool, False)
 
 
     def _on_symbol_buttons_change(self) -> None:
-        app.storage.user["symbol_visible"] = self._symbol_visible
+        app.storage.user["symbol_visible"] = self["symbol_visible"]
 
 
     async def _insert_sql_symbol(self, symbol: str) -> None:
-        textarea_id = json.dumps(str(self._sql_input_id))
+        textarea_id = json.dumps(str(self["sql_input_id"]))
         inserted: Any = cast(Any, await ui.run_javascript(f"""(() => {{
             const field = getHtmlElement({textarea_id});
-            const textarea = field?.querySelector('textarea');
+            const textarea = field?.matches('textarea') ? field : field?.querySelector('textarea');
             if (!textarea) return false;
             const start = textarea.selectionStart;
             const end = textarea.selectionEnd;
@@ -468,94 +524,27 @@ class CoursePage(pages.Page, MutableMapping[str, object]):
 
 
     def _on_sql_input_change(self) -> None:
-        app.storage.user["courses"][self._course_name]["sql_input_value"] = self._user_input
-        user_answer = self._user_answers[self._exercise_pointer - 1]
+        if not hasattr(self, "_user_answers"):
+            return
+        user_answer = self._user_answers[cast(int, self["exercise_pointer"]) - 1]
         if user_answer is not None and user_answer != Proofreading.NO_PROOFREADING:
             return
-        self._user_answers[self._exercise_pointer - 1] = (self._user_input, Proofreading.NO_PROOFREADING)
+        self._user_answers[self["exercise_pointer"] - 1] = (self["user_input"], Proofreading.NO_PROOFREADING)
         app.storage.user["courses"][self._course_name]["user_answers"] = self._user_answers
 
 
     def _on_pagination_change(self) -> None:
-        logger.debug("Pagination click detected")
-        print(f"pointer: {self._exercise_pointer}")
         self._load_exercise()
 
 
     def __getitem__(self, key: str) -> Any:
-        match key:
-            case "story":
-                try:
-                    return self._course.story
-                except AttributeError:
-                    return ""
-            case "exercise":
-                try:
-                    return self._course.exercises[self._exercise_pointer - 1]
-                except AttributeError:
-                    return ""
-                except IndexError:
-                    return ""
-            case "sql_input":
-                return self._user_input
-            case "symbol_visible":
-                return self._symbol_visible
-            case "feedback_label_text":
-                return self._feedback_label_text
-            case "error_feedback_label_visible":
-                return self._error_feedback_label_visible
-            case "success_feedback_label_visible":
-                return self._success_feedback_label_visible
-            case "wrong_feedback_label_visible":
-                return self._wrong_feedback_label_visible
-            case "exercise_pointer":
-                return self._exercise_pointer
-            case "previous_button_enabled":
-                return self._previous_button_enabled
-            case "next_button_text":
-                return self._next_button_text
-            case _:
-                raise KeyError(f"{key} not found in TokenUsagePage.")
+        if key != "exercise":
+            return super().__getitem__(key)
+        else:
+            try:
+                return self._course.exercises[cast(int, self["exercise_pointer"]) - 1]
+            except AttributeError:
+                return ""
+            except IndexError:
+                return ""
 
-
-    def __setitem__(self, key: str, value: object) -> None:
-        match key:
-            case "sql_input":
-                if isinstance(value, type(self._user_input)):
-                    self._user_input = value
-                else:
-                    raise(TypeError(f"'{key}' has to be of type '{type(self._user_input)}'."))
-            case "symbol_visible":
-                if isinstance(value, type(self._symbol_visible)):
-                    self._symbol_visible = value
-                else:
-                    raise(TypeError(f"'{key}' has to be of type '{type(self._symbol_visible)}'."))
-            case "exercise_pointer":
-                if isinstance(value, type(self._exercise_pointer)):
-                    self._exercise_pointer = value
-                else:
-                    raise(TypeError(f"'{key}' has to be of type '{type(self._exercise_pointer)}'."))
-            case _:
-                raise KeyError(f"{key} not found in CoursePage.")
-
-
-    def __delitem__(self, key: str):
-        raise RuntimeError("CoursePage cannot delete items in mapping!")
-
-
-    def __iter__(self):
-        yield "story"
-        yield "exercise"
-        yield "sql_input"
-        yield "symbol_visible"
-        yield "feedback_label_text"
-        yield "error_feedback_label_visible"
-        yield "success_feedback_label_visible"
-        yield "wrong_feedback_label_visible"
-        yield "exercise_pointer"
-        yield "previous_button_enabled"
-        yield "next_button_text"
-
-
-    def __len__(self) -> int:
-        return 11

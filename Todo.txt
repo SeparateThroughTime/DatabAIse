@@ -1,17 +1,11 @@
 - nicegui warning: Event listeners changed after initial definition
-- JavaScript response 1s in course_page
-- course_page symbol buttons not working
-- course_page bindings slow
-- AI tweaking
-    - fokus auf Thema behalten
+JavaScript response 1s in course_page
+- course_page symbol buttons test with tablet
+- db generation: table count
+- db generation: currently always 5 attributes
 - Token analyse
 - Shortcuts
 - Admin Panel and Page for databases.db
 
 - Attribute durchklicken?
-- Zu viele Tabellen -> max. 10
-	-> dynamisch für Kurse?
-- Daten in Selection -> Musterlösung überprüfen
-
-- Voname/Nachname Dictionary zum Verhindern von DSGVO stuff
 - AI help button?

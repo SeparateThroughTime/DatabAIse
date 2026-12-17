@@ -8,6 +8,7 @@ from nicegui import app, events, ui
 import databaise
 import logger_module
 import pages
+import sensitive_data
 from base_models import DatabaseStructure0
 
 logger: logging.Logger = logger_module.create_logger(__name__)
@@ -15,6 +16,8 @@ logger: logging.Logger = logger_module.create_logger(__name__)
 class ChooseTablesPage(pages.Page):
 
     _database: DatabaseStructure0
+    _generated_tables: list[str]
+    _user_edited_tables: dict[int, str]
 
     def _nav_list_setter(self, val: None):
         self._nav_list = pages.generate_dynamic_db_generation_nav_list(pages.Pages.CHOOSE_TABLES)
@@ -36,6 +39,8 @@ class ChooseTablesPage(pages.Page):
         if pages.Pages.CHOOSE_TABLES in app.storage.user["database_build"] and not self.prompt:
             self._database: DatabaseStructure0 = DatabaseStructure0.model_validate(
                 app.storage.user["database_build"][pages.Pages.CHOOSE_TABLES])
+        self._generated_tables = list(self._database.tables)
+        self._user_edited_tables = {}
 
         with pages.MainCard():
             with ui.column().classes("items-start", remove="items-center"), ui.row().classes("justify-between"):
@@ -57,7 +62,15 @@ class ChooseTablesPage(pages.Page):
 
 
     async def _start_prompt(self) -> None:
-        self._database = await databaise.db_create_tables(self._database.topic)
+        build = pages.load_user_storage("database_build", dict[str, Any])
+        topic_context = str(build.get("topic_context", "")).strip()
+
+        self._database = await databaise.db_create_tables(
+            self._database.topic,
+            topic_context=topic_context,
+        )
+        self._generated_tables = list(self._database.tables)
+        self._user_edited_tables.clear()
         await self._tables_ui.refresh()
         self.save_progress()
         self.prompt = False
@@ -86,6 +99,12 @@ class ChooseTablesPage(pages.Page):
     def _next_page(self) -> None:
         """Saves tables and redirects to :class:`db_generation.gen_03_choose_attributes_page`"""
 
+        if sensitive_data.check_sensitive_inputs([
+            (f"Tabelle {index + 1}", value)
+            for index, value in self._user_edited_tables.items()
+        ]):
+            return
+
         if len(self._database.tables) < 1:
             with ui.dialog() as dialog, ui.card(), ui.column():
                 ui.label("Es sind keine Tabellen vorhanden. Bitte füge Tabellen hinzu und versuche es erneut. "
@@ -107,13 +126,26 @@ class ChooseTablesPage(pages.Page):
 
     async def _on_remove_button_click(self, index: int) -> None:
         self._database.tables.pop(index)
+        if index < len(self._generated_tables):
+            self._generated_tables.pop(index)
+        self._user_edited_tables = {
+            (edited_index - 1 if edited_index > index else edited_index): value
+            for edited_index, value in self._user_edited_tables.items()
+            if edited_index != index
+        }
         await self._tables_ui.refresh()
 
 
     async def _on_add_button_click(self):
         self._database.tables.append("")
+        self._generated_tables.append("")
         await self._tables_ui.refresh()
 
 
     def _on_table_input_change(self, index: int, value: str):
         self._database.tables[index] = value
+        generated_value = self._generated_tables[index] if index < len(self._generated_tables) else ""
+        if value == generated_value:
+            self._user_edited_tables.pop(index, None)
+        else:
+            self._user_edited_tables[index] = value
