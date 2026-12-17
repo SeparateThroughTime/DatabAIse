@@ -221,6 +221,13 @@ class DatabaseStructure0(BaseModel):
     context: DatabaseContext | None = None
 
 
+class DatabaseTableClassification(BaseModel):
+    """Classifies generated tables as domain entities or relationship tables."""
+
+    entity_tables: list[str]
+    relationship_tables: list[str]
+
+
 class DatabaseStructure1(BaseModel):
     """BaseModel for second step where AI generates attribute names.
 

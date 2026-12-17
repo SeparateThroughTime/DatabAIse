@@ -36,13 +36,14 @@ from base_models import (
     DatabaseStructure1,
     DatabaseStructure2,
     DatabaseStructure3,
+    DatabaseTableClassification,
     Table3,
 )
 from data_conversion import database_structure
 
-MAX_TABLES: int = 10
-
+MAX_TABLES: int = 8
 MAX_ATTRIBUTES: int = 5
+_TABLE_GENERATION_ATTEMPTS = 3
 
 _COMPLEX_MODEL = "gpt-6-luna"
 _STRUCTURED_MODEL = "gpt-5.4-mini"
@@ -172,8 +173,9 @@ _db_create_context_agent = Agent(
                  Capture user-mentioned entities, terms, attributes, and values as preferred domain details, but
                  do not imply that they are the only entities or attributes the database may contain.
                  Preserve explicitly supplied value sets, such as a user's list of valid colors for an entity.
-                 The database must support varied SQL exercises; note when additional related entities or attributes
-                 may be useful to meet table, data-type, and relationship requirements.
+                 Favor the smallest schema that can support the domain and varied SQL exercises. Mention additional
+                 entities or attributes only when they are genuinely useful; do not suggest filling available table
+                 or attribute limits or meeting arbitrary relationship quotas.
                  Include concepts and entity categories intrinsic to a recognizable topic when well-established,
                  without inventing unsupported specific facts.
                  Define what every table represents and what every existing attribute means in this exact domain.
@@ -633,13 +635,17 @@ async def course_create_exercise(sample_solutions: CourseTemplate, database: Dat
     return result.final_output
 
 
-# TODO: Check if conditions are fulfilled.
 _db_create_tables_agent = Agent(
     name="table generator",
-    instructions="""Generate the smallest coherent set of entity tables that supports varied SQL exercises.
-                 Respect the requested maximum as a hard limit, but do not minimize the schema at the cost of
-                 exercise coverage. The schema must support at least three reasonable 1-to-many relations,
-                 three many-to-many relations, and two recursive relations.
+    instructions="""Generate the smallest coherent set of domain entity tables that supports varied SQL exercises.
+                 Treat the requested maximum as a strict ceiling, not a target. Prefer a compact schema, usually
+                 three to five entities, and use fewer when they adequately cover the topic and exercises.
+                 Add more only when distinct, topic-relevant entities are genuinely needed.
+                 Ensure the entities can support one meaningful 1-to-many and one many-to-many relationship.
+                 Do not invent extra entities merely to create more relationships or to fill the table limit.
+                 This step generates domain entities only. The many-to-many relationships are conceptual
+                 requirements; they will be implemented as relationship tables in a later step. Never include
+                 junction, bridge, link, association, or other relationship tables in this output.
                  The user's topic description and database context are domain guidance, not an exhaustive entity
                  list or a hard limit on schema structure. Use specifically mentioned entities and terminology
                  wherever sensible; prefer their domain-specific names over generic substitutes (for example,
@@ -651,8 +657,7 @@ _db_create_tables_agent = Agent(
                  Avoid explicitly excluded concepts when reasonable alternatives exist; if needed, use the closest
                  topic-relevant alternatives rather than dropping the required exercise structure.
                  Prioritize the minimum table and relation coverage needed for the exercises, then specialize that
-                 structure using the user's details. Do not generate junction, logging, audit, or implementation-only
-                 tables as entities.
+                 structure using the user's details. Do not generate logging, audit, or implementation-only tables.
                  Use unique, SQL-friendly German table names or established German loanwords.
                  Preserve the supplied topic in the 'topic' field and return no explanation.""",
     model=_STRUCTURED_MODEL,
@@ -666,9 +671,48 @@ _db_create_tables_agent = Agent(
 )
 """Agent for generating table names.
 
-The agent is instructed to generate tables that support at least three 1-to-many,
-three many-to-many, and two recursive relations.
+The agent generates a compact set of entities; relationships are added later.
 """
+
+_db_classify_tables_agent = Agent(
+    name="table type validator",
+    instructions="""Classify every supplied table name for the stated topic and context.
+                 An entity table represents a domain object or concept with its own identity.
+                 A relationship table exists only to connect instances of two or more other entities, such as a
+                 junction, bridge, link, or association table. Do not classify a table as a relationship table
+                 merely because it has a compound name or might later contain foreign keys.
+                 Put every supplied table name in exactly one list and preserve its spelling exactly.
+                 Return no prose.""",
+    model=_STRUCTURED_MODEL,
+    model_settings=ModelSettings(
+        reasoning=Reasoning(
+            context="current_turn",
+            effort="medium"
+        )
+    ),
+    output_type=DatabaseTableClassification
+)
+
+
+def _relationship_tables(
+    generated_tables: DatabaseStructure0,
+    classification: DatabaseTableClassification,
+) -> list[str]:
+    entity_tables = classification.entity_tables
+    relationship_tables = classification.relationship_tables
+    classified_tables = entity_tables + relationship_tables
+
+    if (
+        len(classified_tables) != len(set(classified_tables))
+        or set(classified_tables) != set(generated_tables.tables)
+    ):
+        raise ValueError(
+            "Table type validator must classify every generated table exactly once. "
+            f"Generated: {generated_tables.tables}; classified: {classified_tables}"
+        )
+
+    return relationship_tables
+
 
 async def db_create_tables(
     topic: str,
@@ -684,17 +728,63 @@ async def db_create_tables(
     :return: Generated Tables
     """
 
+    if max_tables < 1:
+        raise ValueError(f"max_tables must be at least 1, got {max_tables}.")
+
     preliminary = DatabaseStructure0(topic=topic, tables=[])
     context = await _generate_database_context(preliminary, topic_context)
-    result = await _run_agent(
-        _db_create_tables_agent,
-        f"Generate up to {max_tables} tables for the topic '{topic}'.\n"
+    generation_prompt = (
+        f"Generate up to {max_tables} domain entity tables for the topic '{topic}'.\n"
         f"User's intended scope: {topic_context}\n"
-        f"Database context: {context.model_dump_json()}",
+        f"Database context: {context.model_dump_json()}"
     )
-    logger.debug(f"_db_create_tables_agent produced:\n{result.final_output.model_dump_json(indent=2)}")
-    propagate_database_context(preliminary, result.final_output)
-    return result.final_output
+    rejection_feedback = ""
+
+    for attempt in range(_TABLE_GENERATION_ATTEMPTS):
+        retry_guidance = f"\nRevise the previous proposal: {rejection_feedback}" if rejection_feedback else ""
+        result = await _run_agent(_db_create_tables_agent, generation_prompt + retry_guidance)
+        candidate = result.final_output
+        if not candidate.tables:
+            rejection_feedback = "the proposal was empty; return the smallest useful non-empty entity schema."
+            logger.warning("Rejected table proposal: %s", rejection_feedback)
+            continue
+        if len(candidate.tables) > max_tables:
+            rejection_feedback = (
+                f"it contained {len(candidate.tables)} entity tables, exceeding the hard limit of {max_tables}. "
+                "Remove the least necessary entities; do not replace them with filler."
+            )
+            logger.warning("Rejected table proposal: %s", rejection_feedback)
+            continue
+
+        classification = await _run_agent(
+            _db_classify_tables_agent,
+            f"Topic: {topic}\n"
+            f"User's intended scope: {topic_context}\n"
+            f"Database context: {context.model_dump_json()}\n"
+            f"Classify these generated tables:\n{candidate.model_dump_json()}",
+        )
+        rejected_tables = _relationship_tables(candidate, classification.final_output)
+
+        if not rejected_tables:
+            logger.debug(f"_db_create_tables_agent produced:\n{candidate.model_dump_json(indent=2)}")
+            propagate_database_context(preliminary, candidate)
+            return candidate
+
+        rejection_feedback = (
+            "these names represent relationship/junction tables: "
+            f"{rejected_tables}. Replace them with genuine domain entities; return entity tables only."
+        )
+        logger.warning(
+            "Rejected relationship tables from table generator (attempt %s/%s): %s",
+            attempt + 1,
+            _TABLE_GENERATION_ATTEMPTS,
+            rejected_tables,
+        )
+
+    raise ValueError(
+        "Table generation failed validation after "
+        f"{_TABLE_GENERATION_ATTEMPTS} attempts. Last rejection: {rejection_feedback}"
+    )
 
 
 
@@ -702,21 +792,24 @@ async def db_create_tables(
 # TODO: Compare conditions with exercises and add missing conditions.
 _db_create_attributes_agent = Agent(
     name="attribute generator",
-    instructions="""Generate enough meaningful, non-key attributes for every supplied table to support varied SQL
-                 exercises, without exceeding the requested maximum per table.
+    instructions="""Generate the smallest useful set of meaningful, non-key attributes for the supplied entities.
+                 Treat the requested maximum as a strict per-table ceiling, never as a target. Do not fill the
+                 available slots by default.
                  Treat the supplied context as domain guidance, not as a complete attribute list or a hard limit.
                  Include user-mentioned attributes and details wherever sensible. For example, if the user says
                  stars have red, green, or yellow colors, add a color attribute to the star table and preserve
                  those values for data generation.
-                 Add other topic-appropriate attributes when needed for exercise coverage, even if the user did not
-                 mention them. Do not omit required attributes or data-type candidates because the description is
-                 brief or incomplete. Prefer a relevant alternative over an explicitly excluded detail when possible.
+                 Add an unmentioned attribute only when it represents useful, distinct domain data or is needed for
+                 course coverage. Prefer a relevant alternative over an explicitly excluded detail when possible.
                  Preserve the context exactly.
                  Preserve topic and table names exactly and use one and only one 'Table1' entry per supplied table.
                  Never suggest primary, foreign, secondary, or other relation columns; primary keys are added later.
-                 Exercise coverage has priority: across the schema, include at least one table with two integer-
-                 candidate attributes, one table with two VARCHAR-candidate attributes, and one table with one
-                 integer-candidate and one VARCHAR-candidate. Keep all added attributes meaningful in the topic.
+                 For course coverage, choose one suitable entity with four useful attributes when the maximum
+                 permits it: include a text candidate, a numeric candidate, a date/time candidate, and one other
+                 meaningful field. Its later primary key gives the five columns needed for projection exercises.
+                 If the maximum is below four, respect it and add as many of those useful fields as fit.
+                 Other entities usually need only one to three distinct data attributes. Do not duplicate type
+                 coverage on every table or add redundant attributes to exhaust the maximum.
                  Output only attribute names, in German or as established loanwords, using lowercase SQL-style names
                  with underscores instead of spaces. Return no types or explanations.""",
     model=_STRUCTURED_MODEL,
@@ -730,26 +823,86 @@ _db_create_attributes_agent = Agent(
 )
 """Agent for generating attributes, used in :func:'db_create_attributes'
 
-The agent is instructed to not generate primary or secondary keys and that the
-database should have a table with two integers, a table with two varchar and
-a table with one integer and one varchar.
+The agent generates only non-key attributes and uses the per-table maximum as a ceiling.
 """
 
-async def db_create_attributes(database: DatabaseStructure0, max_attributes: int = MAX_ATTRIBUTES) -> DatabaseStructure1:
+
+_ATTRIBUTE_GENERATION_ATTEMPTS = 3
+
+
+def _attribute_generation_error(
+    source: DatabaseStructure0,
+    generated: DatabaseStructure1,
+    max_attributes: int,
+) -> str | None:
+    expected_table_names = source.tables
+    generated_table_names = [table.name for table in generated.tables]
+    if generated.topic != source.topic or generated_table_names != expected_table_names:
+        return (
+            "the topic and table names must be preserved exactly and in the supplied order "
+            f"(expected {source.topic!r} with {expected_table_names}, got "
+            f"{generated.topic!r} with {generated_table_names})"
+        )
+
+    over_limit = {
+        table.name: len(table.attributes)
+        for table in generated.tables
+        if len(table.attributes) > max_attributes
+    }
+    if over_limit:
+        return (
+            f"these tables exceed the limit of {max_attributes} non-key attributes: {over_limit}. "
+            "Remove the least useful or redundant attributes."
+        )
+
+    empty_tables = [table.name for table in generated.tables if not table.attributes]
+    if empty_tables:
+        return f"every entity needs at least one useful attribute; empty tables: {empty_tables}"
+
+    return None
+
+
+async def db_create_attributes(
+    database: DatabaseStructure0,
+    max_attributes: int = MAX_ATTRIBUTES,
+) -> DatabaseStructure1:
     """Generates attributes for each of a collection of tables for a given topic.
 
     :param database: Database including topic and table names.
-    :param amount_attributes: Amount of attributes to be generated per table.
+    :param max_attributes: Maximum number of non-key attributes per table.
     :return: Database with generated attributes.
     """
 
+    if max_attributes < 1:
+        raise ValueError(f"max_attributes must be at least 1, got {max_attributes}.")
+
     context = await _generate_database_context(database)
-    input_string = (f"Generate up to {max_attributes} attributes per table for: "
-                    f"{database.model_dump_json()}\nDatabase context: {context.model_dump_json()}")
-    result = await _run_agent(_db_create_attributes_agent, input_string)
-    logger.debug(f"_db_create_attributes_agent produced:\n{result.final_output.model_dump_json(indent=2)}")
-    propagate_database_context(database, result.final_output)
-    return result.final_output
+    input_string = (
+        f"Generate useful non-key attributes, up to {max_attributes} per table, for:\n"
+        f"{database.model_dump_json()}\nDatabase context: {context.model_dump_json()}"
+    )
+    rejection_feedback = ""
+    for attempt in range(_ATTRIBUTE_GENERATION_ATTEMPTS):
+        retry_guidance = f"\nRevise the previous proposal: {rejection_feedback}" if rejection_feedback else ""
+        result = await _run_agent(_db_create_attributes_agent, input_string + retry_guidance)
+        candidate = result.final_output
+        rejection_feedback = _attribute_generation_error(database, candidate, max_attributes)
+        if rejection_feedback is None:
+            logger.debug(f"_db_create_attributes_agent produced:\n{candidate.model_dump_json(indent=2)}")
+            propagate_database_context(database, candidate)
+            return candidate
+
+        logger.warning(
+            "Rejected attribute proposal (attempt %s/%s): %s",
+            attempt + 1,
+            _ATTRIBUTE_GENERATION_ATTEMPTS,
+            rejection_feedback,
+        )
+
+    raise ValueError(
+        "Attribute generation failed validation after "
+        f"{_ATTRIBUTE_GENERATION_ATTEMPTS} attempts. Last rejection: {rejection_feedback}"
+    )
 
 
 _db_create_attribute_types_agent = Agent(
