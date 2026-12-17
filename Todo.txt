@@ -1,6 +1,7 @@
 - nicegui warning: Event listeners changed after initial definition
 JavaScript response 1s in course_page
 - course_page symbol buttons test with tablet
+- db generation: relational tables are generated
 - db generation: table count
 - db generation: currently always 5 attributes
 - Token analyse

@@ -11,7 +11,7 @@ import warnings
 from collections.abc import MutableMapping
 from enum import Enum
 from sqlite3 import Connection
-from typing import Any, cast, override
+from typing import Any, TypedDict, cast, override
 
 import pandas
 from nicegui import Client, app, events, ui
@@ -372,7 +372,7 @@ class CoursePage(pages.Page, MutableMapping[str, object]):
 
         user_answer = self._user_answers[cast(int, self["exercise_pointer"]) - 1]
         if user_answer is not None:
-            (self["user_input"], _) = (self._user_answers[self["exercise_pointer"] - 1] or ("", None))
+            (self["user_input"], _) = (self._user_answers[cast(int, self["exercise_pointer"]) - 1] or ("", None))
             if self["user_input"]:
                 logger.info("Found user answer for exercise.")
                 self._run_sql()

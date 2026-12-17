@@ -7,7 +7,7 @@ import pages
 import sensitive_data
 
 
-class ChooseTopicPage(pages.Page, MutableMapping[str, Any]):
+class ChooseTopicPage(pages.Page):
 
     def __init__(self, control_group: bool = False, client: Client | None = None):
         self._ui_data_bus = TypedDict("ChooseTopicPageDict", {

@@ -2,7 +2,7 @@
 
 import sqlite3
 from contextlib import closing
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
 from typing import Any, TypedDict, override
@@ -40,13 +40,12 @@ class TokenUsagePage(pages.Page):
         self.__overview_options: dict[str, Any] = {}
 
         self._ui_data_bus = TypedDict("TokenUsagePageDict", {
-            "start_date": str,
-            "end_date": str,
+            "date": dict[str, str],
             "overview_empty_visible": bool,
             "overview_cost_label_text": str,
         })(
-            start_date="",
-            end_date="",
+            date={"start": (date.today() - timedelta(days=7)).strftime("%d.%m.%Y"), 
+                  "end": date.today().strftime("%d.%m.%Y")},
             overview_empty_visible=False,
             overview_cost_label_text="",
         )
@@ -100,9 +99,12 @@ class TokenUsagePage(pages.Page):
             with ui.row().classes("w-full items-end gap-4"):
                 ui.date_input(label="Zeitraum", range_input=True).bind_value(
                     self, "date", 
-                    forward=lambda x: [x.split(' - ')[0], x.split(' - ')[1]] if isinstance(x, str) and ' - ' in x 
-                        else [x] if isinstance(x, str) else  None,
-                    backward=lambda x: x[0] if x and x[1] is None else f"{x[0]} - {x[1]}" if x else None)
+                    forward=lambda x: {"start": x.split(' - ')[0], "end": x.split(' - ')[1]} 
+                        if isinstance(x, str) and ' - ' in x 
+                        else {"start": x, "end": ""} if isinstance(x, str) else  {"start": "", "end": ""},
+                    backward=lambda x: x["start"] if x and x["end"] == "" 
+                        else f"{x["start"]} - {x["end"]}" if x else None
+                    ).picker.props('mask="DD.MM.YYYY"')
                 ui.button("Anwenden", on_click=self._apply_window)
             ui.label(
                 "Kosten sind Schätzungen nach dem OpenAI-Standardpreis pro 1 Mio. Token "
@@ -131,7 +133,6 @@ class TokenUsagePage(pages.Page):
                         ).bind_text_from(self, "overview_cost_label_text")
                     self._overview_chart()
                     self._overview_table()
-                    self._overview_table()
 
                 for tab_key, agent_name in agent_tab_keys.items():
                     with ui.tab_panel(tab_key):
@@ -139,15 +140,9 @@ class TokenUsagePage(pages.Page):
                         self._agent_charts.append(self._AgentChart(agent_name))
                         self._agent_cost_labels.append(TokenUsagePage._AgentCostLabel(self))
                         self._agent_tables.append(TokenUsagePage._AgentTable())
-                        self._agent_cost_labels.append(TokenUsagePage._AgentCostLabel(self))
-                        self._agent_tables.append(TokenUsagePage._AgentTable())
 
         self._apply_window()
 
-
-    @ui.refreshable_method
-    def _overview_table(self) -> None:
-        ui.table(columns=_USAGE_TABLE_COLUMNS, rows=self._overview_table_rows).classes("w-full")
 
     @ui.refreshable_method
     def _overview_table(self) -> None:
@@ -272,8 +267,8 @@ class TokenUsagePage(pages.Page):
     def _apply_window(self) -> None:
 
         try:
-            start_date = date.fromisoformat(self["start_date"])
-            end_date = date.fromisoformat(self["end_date"])
+            start_date = datetime.strptime(self["date"]["start"], "%d.%m.%Y").date()
+            end_date = datetime.strptime(self["date"]["end"], "%d.%m.%Y").date()
         except ValueError:
             ui.notify("Bitte einen gültigen Zeitraum auswählen.", type="negative")
             return
