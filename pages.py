@@ -38,8 +38,6 @@ class Pages(StrEnum):
     TOKEN_TRACKER = "token_tracker"
     TEST_AGENTS = "test_agents"
 
-import logger_module
-
 
 class Page(ABC, MutableMapping[str, Any]):
 

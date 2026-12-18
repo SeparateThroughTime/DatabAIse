@@ -458,7 +458,7 @@ class CoursePage(pages.Page, MutableMapping[str, object]):
             self["exercise_pointer"] = course_data["exercise_pointer"]
             self["exercise_pointer"] = ((self["exercise_pointer"] - 1) % len(self._course.exercises)) + 1
         except (KeyError, ValueError):
-            logger.exception("Error on loading course. Generating new course to proceed.")
+            logger.error("Error on loading course. Generating new course to proceed.")
             ui.timer(0.1, self._generate_course, once=True)
         else:
             self["exercise_pointer"] = course_data["exercise_pointer"]

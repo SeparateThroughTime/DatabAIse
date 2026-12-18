@@ -360,9 +360,9 @@ class TestDatabAIseAgentsPage(pages.Page):
                 if not isinstance(result, BaseModel):
                     raise TypeError(f"Expected a Pydantic result, got {type(result).__name__}.")
             model = result
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001
             error = str(e)
-            logger.exception("Agent %s failed", self["agent_select_value"])
+            logger.error(f"Agent %s failed: {error}", self["agent_select_value"])
         finally:
             self._result_panel.refresh(prompt_is_running=False, error=error, model=model)
             self["run_button_enabled"] = True

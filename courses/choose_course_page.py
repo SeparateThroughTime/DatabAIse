@@ -39,7 +39,7 @@ class ChooseCoursePage(pages.Page):
                 case _:
                     raise ValueError(f"Expected course_number between 1 and 6 but got {self._course_number}.")
         except ValueError as e:
-            logger.exception(e)  # noqa: TRY401
+            logger.error(e)
             raise
 
         app.storage.user["course_name"] = self._course_name
@@ -63,7 +63,7 @@ class ChooseCoursePage(pages.Page):
                     case _:
                         raise ValueError(f"Expected course_number between 1 and 6 but got {self._course_number}.")
             except ValueError as e:
-                logger.exception(e)  # noqa: TRY401
+                logger.error(e)
                 raise
 
 

@@ -100,7 +100,7 @@ def check_sensitive_inputs(fields: Iterable[tuple[str, str]]) -> bool:
     try:
         findings = detect_sensitive_inputs(fields)
     except (ImportError, OSError) as error:
-        logger.exception("Presidio could not be initialized.")
+        logger.error("Presidio could not be initialized.")
         with ui.dialog() as dialog, ui.card(), ui.column():
             ui.label("Die Prüfung auf sensible Daten ist nicht verfügbar.")
             ui.label("Bitte installiere das spaCy-Sprachmodell de_core_news_sm und starte die Anwendung neu.")

@@ -4,7 +4,7 @@ import re
 from typing import Any
 
 from base_models import Attribute, DatabaseStructure3, DataEntry, Table3, Type
-from logger_module import DatabAIseLogger
+from logger_module import LOGGING_LEVEL, DatabAIseLogger
 
 logger = DatabAIseLogger(__name__)
 
@@ -17,7 +17,7 @@ def db_structure_3_to_sql(database: DatabaseStructure3) -> str:
     """
 
     logger.info("Converting DatabaseStructure3 object to string")
-    if logger.getEffectiveLevel() == logging.DEBUG:
+    if LOGGING_LEVEL == logging.DEBUG: # pyright: ignore[reportUnnecessaryComparison]
         db_without_data: dict[str, Any] = {
             "topic": database.topic,
             "tables": [{
@@ -78,10 +78,10 @@ def sql_to_db_structure_3(sql_string: str, disable_debug: bool = True) -> Databa
 
     logger_level_changed = False
     logger_level: int = -1
-    if disable_debug and logger.getEffectiveLevel() == logging.DEBUG:
+    if disable_debug and LOGGING_LEVEL == logging.DEBUG: # pyright: ignore[reportUnnecessaryComparison]
         logger_level_changed = True
-        logger_level = logger.level
-        logger.setLevel(logging.INFO)
+        logger_level = LOGGING_LEVEL
+        logger.debug_logger.setLevel(logging.INFO)
 
     logger.info("Converting sql string to DatabaseStructure3 object.")
     logger.debug(f"SQL string:\n{sql_string}")
@@ -108,7 +108,7 @@ def sql_to_db_structure_3(sql_string: str, disable_debug: bool = True) -> Databa
     logger.info("Finished conversion.")
 
     if logger_level_changed:
-        logger.setLevel(logger_level)
+        logger.debug_logger.setLevel(logger_level)
 
     return database
 
