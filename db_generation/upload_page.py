@@ -7,6 +7,9 @@ from nicegui.elements.upload_files import FileUpload
 
 import pages
 from data_conversion import database_structure
+from logger_module import DatabAIseLogger
+
+logger = DatabAIseLogger(__name__)
 
 
 class UploadPage(pages.Page):

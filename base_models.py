@@ -6,6 +6,10 @@ from typing import Any, Generic, TypeVar
 
 from pydantic import BaseModel, Field, model_validator
 
+from logger_module import DatabAIseLogger
+
+logger = DatabAIseLogger(__name__)
+
 
 class Course(BaseModel):
     """BaseModel for Courses.

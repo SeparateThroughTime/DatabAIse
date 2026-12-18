@@ -1,6 +1,5 @@
 """Module for page where the database is created and can be downloaded."""
 
-import logging
 import os.path
 import sqlite3
 from typing import override
@@ -8,12 +7,12 @@ from typing import override
 from nicegui import app, ui
 
 import databaise
-import logger_module
 import pages
 from base_models import DatabaseStructure1, DatabaseStructure3
 from data_conversion import database_structure
+from logger_module import DatabAIseLogger
 
-logger: logging.Logger = logger_module.create_logger(__name__)
+logger = DatabAIseLogger(__name__)
 
 
 class CreateDatabasePage(pages.Page):

@@ -9,6 +9,9 @@ import databaise
 import pages
 import sensitive_data
 from base_models import DatabaseStructure0, DatabaseStructure1, Table1
+from logger_module import DatabAIseLogger
+
+logger = DatabAIseLogger(__name__)
 
 
 class ChooseAttributesPage(pages.Page):

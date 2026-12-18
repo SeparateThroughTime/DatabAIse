@@ -5,6 +5,9 @@ from nicegui import Client, app, events, ui
 
 import pages
 import sensitive_data
+from logger_module import DatabAIseLogger
+
+logger = DatabAIseLogger(__name__)
 
 
 class ChooseTopicPage(pages.Page):

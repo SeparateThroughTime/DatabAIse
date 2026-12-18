@@ -1,0 +1,166 @@
+2026-12-18 12:06:53,604 - databaise.__main__.warning - WARNING: 'databases.db' does not exist. Run 'create_database.py' to create file and log all databases
+                        created with DatabAIse.
+2026-12-18 12:07:32,717 - databaise.databaise.debug - DEBUG: _db_create_context_agent produced:
+{
+  "domain_summary": "A botanical domain centered on Sassafras, the genus of flowering plants in the laurel family (Lauraceae). The supplied schema contains no tables, so no database entities or attributes are yet defined.",
+  "entity_meanings": [],
+  "attribute_meanings": [],
+  "vocabulary": [
+    {
+      "term": "Sassafras",
+      "meaning": "A botanical genus of flowering plants in the family Lauraceae; the genus name does not by itself identify one particular species."
+    },
+    {
+      "term": "species",
+      "meaning": "A taxonomic rank below genus. A species assigned to Sassafras is a member of that genus."
+    },
+    {
+      "term": "Lauraceae",
+      "meaning": "The botanical family, commonly called the laurel family, to which the genus Sassafras belongs."
+    }
+  ],
+  "forbidden_synonyms": [
+    {
+      "exact_term": "Sassafras",
+      "forbidden_terms": [
+        "Sassafras albidum"
+      ]
+    }
+  ],
+  "out_of_scope": []
+}
+2026-12-18 12:07:41,734 - databaise.databaise.debug - DEBUG: _db_create_tables_agent produced:
+{
+  "topic": "Sassafras",
+  "tables": [
+    "familie",
+    "gattung",
+    "art",
+    "merkmal"
+  ],
+  "context": {
+    "domain_summary": "A botanical domain centered on Sassafras, the genus of flowering plants in the laurel family (Lauraceae). The supplied schema contains no tables, so no database entities or attributes are yet defined.",
+    "entity_meanings": [
+      {
+        "table_name": "familie",
+        "meaning": "Botanical family, such as Lauraceae, that groups related genera."
+      },
+      {
+        "table_name": "gattung",
+        "meaning": "Botanical genus, such as Sassafras, within a family."
+      },
+      {
+        "table_name": "art",
+        "meaning": "Botanical species assigned to a genus such as Sassafras."
+      },
+      {
+        "table_name": "merkmal",
+        "meaning": "Botanical characteristic or trait used to describe or compare species."
+      }
+    ],
+    "attribute_meanings": [],
+    "vocabulary": [
+      {
+        "term": "Sassafras",
+        "meaning": "A botanical genus of flowering plants in the family Lauraceae; the genus name does not by itself identify one particular species."
+      },
+      {
+        "term": "species",
+        "meaning": "A taxonomic rank below genus. A species assigned to Sassafras is a member of that genus."
+      },
+      {
+        "term": "Lauraceae",
+        "meaning": "The botanical family, commonly called the laurel family, to which the genus Sassafras belongs."
+      }
+    ],
+    "forbidden_synonyms": [
+      {
+        "exact_term": "Sassafras",
+        "forbidden_terms": [
+          "Sassafras albidum"
+        ]
+      }
+    ],
+    "out_of_scope": []
+  }
+}
+12:24:14 - databaise.__main__.warning - WARNING: 'databases.db' does not exist. Run 'create_database.py' to create file and log all databases
+                        created with DatabAIse.
+12:24:45 - databaise.databaise.debug - DEBUG: _db_create_context_agent produced:
+{
+  "domain_summary": "A botanical domain centered on Sassafras, the genus of aromatic deciduous trees in the laurel family (Lauraceae). The database may cover its taxonomy, plant specimens, identifying traits, habitats, and documented observations; no particular schema or species focus has been supplied.",
+  "entity_meanings": [],
+  "attribute_meanings": [],
+  "vocabulary": [
+    {
+      "term": "Sassafras",
+      "meaning": "The botanical genus that is the subject of the domain."
+    },
+    {
+      "term": "taxon",
+      "meaning": "A named biological classification unit, such as a genus or species."
+    },
+    {
+      "term": "specimen",
+      "meaning": "An individual Sassafras plant or a collected botanical sample documented for identification or study."
+    },
+    {
+      "term": "plant trait",
+      "meaning": "A documented botanical characteristic, such as a leaf form or growth habit."
+    },
+    {
+      "term": "habitat",
+      "meaning": "The environmental setting in which a Sassafras plant or specimen is recorded."
+    },
+    {
+      "term": "observation",
+      "meaning": "A recorded sighting or study of a Sassafras plant, potentially associated with a specimen, place, and date."
+    }
+  ],
+  "forbidden_synonyms": [],
+  "out_of_scope": []
+}
+12:24:52 - databaise.databaise.debug - DEBUG: _db_create_tables_agent produced:
+{
+  "topic": "Sassafras",
+  "tables": [
+    "sassafras_taxon",
+    "exemplare",
+    "merkmale",
+    "lebensraeume",
+    "beobachtungen"
+  ],
+  "context": {
+    "domain_summary": "A botanical domain centered on Sassafras, the genus of aromatic deciduous trees in the laurel family (Lauraceae). The database may cover its taxonomy, plant specimens, identifying traits, habitats, and documented observations; no particular schema or species focus has been supplied.",
+    "entity_meanings": [],
+    "attribute_meanings": [],
+    "vocabulary": [
+      {
+        "term": "Sassafras",
+        "meaning": "The botanical genus that is the subject of the domain."
+      },
+      {
+        "term": "taxon",
+        "meaning": "A named biological classification unit, such as a genus or species."
+      },
+      {
+        "term": "specimen",
+        "meaning": "An individual Sassafras plant or a collected botanical sample documented for identification or study."
+      },
+      {
+        "term": "plant trait",
+        "meaning": "A documented botanical characteristic, such as a leaf form or growth habit."
+      },
+      {
+        "term": "habitat",
+        "meaning": "The environmental setting in which a Sassafras plant or specimen is recorded."
+      },
+      {
+        "term": "observation",
+        "meaning": "A recorded sighting or study of a Sassafras plant, potentially associated with a specimen, place, and date."
+      }
+    ],
+    "forbidden_synonyms": [],
+    "out_of_scope": []
+  }
+}

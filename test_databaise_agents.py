@@ -10,7 +10,6 @@ from nicegui import Client, ui
 from pydantic import BaseModel
 
 import databaise
-import logger_module
 import pages
 from base_models import (
     Attribute,
@@ -23,9 +22,10 @@ from base_models import (
     DatabaseStructure3,
     Table3,
 )
+from logger_module import DatabAIseLogger
 
 PRESET_DIR = Path(__file__).parent / "test_presets"
-logger = logger_module.create_logger("test_databaise_agents")
+logger = DatabAIseLogger(__name__)
 
 
 def _load_preset(name: str) -> str:

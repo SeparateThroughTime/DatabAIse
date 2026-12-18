@@ -6,7 +6,6 @@
     when the AI takes too long. Further investigation necessary.
 """
 import json
-import logging
 import warnings
 from collections.abc import MutableMapping
 from enum import Enum
@@ -18,11 +17,11 @@ from nicegui import Client, app, events, ui
 from pandas.core.frame import DataFrame
 
 import databaise
-import logger_module
 import pages
 from base_models import Course, CourseTemplate, DatabaseStructure3
+from logger_module import DatabAIseLogger
 
-logger: logging.Logger = logger_module.create_logger("course_page")
+logger = DatabAIseLogger(__name__)
 
 
 class Proofreading(Enum):

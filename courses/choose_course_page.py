@@ -1,14 +1,13 @@
 """Module for displaying the page where the user can choose a course."""
-import logging
 from typing import override
 
 from nicegui import app, ui
 
 import databaise
-import logger_module
 import pages
+from logger_module import DatabAIseLogger
 
-logger: logging.Logger = logger_module.create_logger(__name__)
+logger = DatabAIseLogger(__name__)
 
 
 class ChooseCoursePage(pages.Page):

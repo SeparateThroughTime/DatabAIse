@@ -1,5 +1,4 @@
 - nicegui warning: Event listeners changed after initial definition
-JavaScript response 1s in course_page
 - course_page symbol buttons test with tablet
 - Shortcuts
 - Admin Panel and Page for databases.db

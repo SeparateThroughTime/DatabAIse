@@ -1,6 +1,5 @@
 """Presidio-based checks for sensitive values entered during database creation."""
 
-import logging
 import re
 from collections.abc import Iterable
 from dataclasses import dataclass
@@ -10,9 +9,9 @@ from nicegui import ui
 from presidio_analyzer import AnalyzerEngine
 from presidio_analyzer.nlp_engine import NlpEngineProvider
 
-import logger_module
+from logger_module import DatabAIseLogger
 
-logger: logging.Logger = logger_module.create_logger(__name__)
+logger = DatabAIseLogger(__name__)
 
 _PERSONAL_DATA_ENTITIES = (
     "PERSON",

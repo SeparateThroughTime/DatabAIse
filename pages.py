@@ -19,6 +19,10 @@ from nicegui.elements.button_group import ButtonGroup
 from nicegui.elements.card import Card
 from nicegui.elements.label import Label
 
+from logger_module import DatabAIseLogger
+
+logger = DatabAIseLogger(__name__)
+
 
 class Pages(StrEnum):
     HOME = "home"
@@ -319,8 +323,6 @@ from token_usage_page import TokenUsagePage
 
 PRETEST_LINK: str = "https://cryptpad.fr/form/#/2/form/view/rEpyzVy1ixXJbHELucLHyHNXjWjd9ByDePDkkDOu2C0/"
 POSTTEST_LINK: str = "https://cryptpad.fr/form/#/2/form/view/v1pD9HRuMrT9mytSd2yxBCkn9T6rXGQCr21Pndo-Lk8/"
-
-logger = logger_module.create_logger("pages")
 
 _PAGE_LINKS_EXPERIMENTAL_GROUP = {
     Pages.HOME: "/a",

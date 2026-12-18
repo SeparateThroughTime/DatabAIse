@@ -10,6 +10,9 @@ from typing import Any, TypedDict, override
 from nicegui import Client, ui
 
 import pages
+from logger_module import DatabAIseLogger
+
+logger = DatabAIseLogger(__name__)
 
 TOKEN_TRACKER_DB = Path("token_tracker.db")
 UNKNOWN_MODEL = "Unbekannt (ältere Aufzeichnung)"

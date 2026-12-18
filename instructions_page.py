@@ -4,6 +4,9 @@ from typing import Any, override
 from nicegui import app, ui
 
 import pages
+from logger_module import DatabAIseLogger
+
+logger = DatabAIseLogger(__name__)
 
 
 class InstructionPage(pages.Page):

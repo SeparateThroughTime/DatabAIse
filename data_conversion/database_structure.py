@@ -3,10 +3,10 @@ import logging
 import re
 from typing import Any
 
-import logger_module
 from base_models import Attribute, DatabaseStructure3, DataEntry, Table3, Type
+from logger_module import DatabAIseLogger
 
-logger = logger_module.create_logger("data_conversion")
+logger = DatabAIseLogger(__name__)
 
 
 def db_structure_3_to_sql(database: DatabaseStructure3) -> str:

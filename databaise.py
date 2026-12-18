@@ -8,7 +8,6 @@ This is because the AI APIs use strings as inputs and return strings.
 Probably a conversion is necessary after using them.
 """
 import json
-import logging
 import os
 import re
 import sqlite3
@@ -21,7 +20,6 @@ from agents import Agent, ModelSettings, Runner, RunResult, Usage
 from nicegui import ui
 from openai.types import Reasoning
 
-import logger_module
 import pages
 from base_models import (
     ORPHANED_MAX,
@@ -40,6 +38,7 @@ from base_models import (
     Table3,
 )
 from data_conversion import database_structure
+from logger_module import DatabAIseLogger
 
 MAX_TABLES: int = 8
 MAX_ATTRIBUTES: int = 5
@@ -48,6 +47,8 @@ _TABLE_GENERATION_ATTEMPTS = 3
 _COMPLEX_MODEL = "gpt-6-luna"
 _STRUCTURED_MODEL = "gpt-5.4-mini"
 _SIMPLE_MODEL = "gpt-6-luna"
+
+logger = DatabAIseLogger(__name__)
 
 
 async def _run_agent(agent: Agent[object], prompt: str) -> RunResult:
@@ -1106,7 +1107,6 @@ def replaceUmlauts(s):
         raise TypeError("replaceUmlauts only accepts str or None")
 
 
-logger = logger_module.create_logger("")
 # Load files
 try:
     with open("course_db/01Kochbuch.sql") as f:
@@ -1183,6 +1183,6 @@ except FileNotFoundError as e:
 if __name__ == "__main__":
     with open("last_run.log", "w") as log_file:
         log_file.truncate()
-    logging.basicConfig()
+    #logging.basicConfig()
     _check_databases_exist()
     pages.build()

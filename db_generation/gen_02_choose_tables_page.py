@@ -1,17 +1,16 @@
 """Module for page where user can choose tables."""
-import logging
 import re
 from typing import Any, override
 
 from nicegui import app, events, ui
 
 import databaise
-import logger_module
 import pages
 import sensitive_data
 from base_models import DatabaseStructure0
+from logger_module import DatabAIseLogger
 
-logger: logging.Logger = logger_module.create_logger(__name__)
+logger = DatabAIseLogger(__name__)
 
 class ChooseTablesPage(pages.Page):
 
