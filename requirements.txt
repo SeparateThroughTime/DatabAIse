@@ -4,4 +4,5 @@ openai==3.7.0
 pandas==3.0.5
 prettytable==3.18.0
 pydantic==2.13.5
-presidio-analyzer==2.2.366
+spacy==3.8.21
+de-core-news-sm @ https://github.com/explosion/spacy-models/releases/download/de_core_news_sm-3.8.0/de_core_news_sm-3.8.0-py3-none-any.whl

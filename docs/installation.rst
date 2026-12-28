@@ -1,13 +1,15 @@
 Installation
 ============
 
-The database-creation wizard checks user-entered text for sensitive data with
-Presidio. Install the English spaCy model used for name recognition after
-installing the project dependencies:
+The database-creation wizard performs a local, name-only check on user-entered
+text with spaCy. Install the project dependencies and the German spaCy pipeline
+before starting the application:
 
 .. code-block:: console
 
-   python -m spacy download en_core_web_sm
+   python -m spacy download de_core_news_sm
 
-The wizard blocks progression if Presidio or this model is unavailable.
+The wizard blocks progression only when a personal name is detected. If the
+local German model cannot be loaded, it warns the user and logs the spaCy/model
+requirement, but does not block wizard progression.
 

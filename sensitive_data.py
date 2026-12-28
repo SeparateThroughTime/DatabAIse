@@ -1,79 +1,18 @@
-"""Presidio-based checks for sensitive values entered during database creation."""
+"""Local spaCy checks for personal names entered during database creation."""
 
 import re
 from collections.abc import Iterable
 from dataclasses import dataclass
 from functools import lru_cache
 
+import spacy
 from nicegui import ui
-from presidio_analyzer import AnalyzerEngine
-from presidio_analyzer.nlp_engine import NlpEngineProvider
+from spacy.language import Language
+from spacy.tokens import Span
 
 from logger_module import DatabAIseLogger
 
 logger = DatabAIseLogger(__name__)
-
-_PERSONAL_DATA_ENTITIES = (
-    "PERSON",
-    "PHONE_NUMBER",
-    "EMAIL_ADDRESS",
-    "IBAN_CODE",
-    "CREDIT_CARD",
-    "IP_ADDRESS",
-)
-
-_GENERAL_PERSON_TERMS = frozenset({
-    "account",
-    "accounts",
-    "adresse",
-    "bewertungen",
-    "benutzer",
-    "benutzerbewertungen",
-    "bibliothek",
-    "book",
-    "books",
-    "buch",
-    "bücher",
-    "customer",
-    "customers",
-    "data",
-    "database",
-    "daten",
-    "datenbank",
-    "details",
-    "eintrag",
-    "einträge",
-    "email",
-    "e-mail",
-    "hotel",
-    "kunde",
-    "kunden",
-    "library",
-    "libraries",
-    "list",
-    "liste",
-    "meine",
-    "my",
-    "name",
-    "produkt",
-    "produkte",
-    "product",
-    "products",
-    "record",
-    "records",
-    "review",
-    "reviews",
-    "student",
-    "students",
-    "table",
-    "tables",
-    "tabelle",
-    "tabellen",
-    "telefon",
-    "telefonnummer",
-    "user",
-    "users",
-})
 
 
 @dataclass(frozen=True)
@@ -84,14 +23,36 @@ class SensitiveFinding:
 
 
 @lru_cache(maxsize=1)
-def _analyzer() -> AnalyzerEngine:
-    provider = NlpEngineProvider(
-        nlp_configuration={
-            "nlp_engine_name": "spacy",
-            "models": [{"lang_code": "de", "model_name": "de_core_news_sm"}],
-        }
-    )
-    return AnalyzerEngine(nlp_engine=provider.create_engine(), supported_languages=["de"])
+def _nlp() -> Language:
+    return spacy.load("de_core_news_sm")
+
+
+_NAME_COMPONENT = re.compile(r"^[^\W\d_]+(?:[-’'][^\W\d_]+)*$", re.UNICODE)
+_PERSON_FIELD = re.compile(r"\b(?:name|person|vorname|nachname)\b", re.IGNORECASE)
+_SCHEMA_FIELD = re.compile(r"\b(?:tabelle|attribut)\b", re.IGNORECASE)
+
+
+def _looks_like_person_name(text: str) -> bool:
+    words = text.strip().split()
+    if not 2 <= len(words) <= 4:
+        return False
+
+    for word in words:
+        if not _NAME_COMPONENT.fullmatch(word):
+            return False
+        for component in re.split(r"[-’']", word):
+            if not component or not component[0].isupper():
+                return False
+    return True
+
+
+def _looks_like_person_entity(entity: Span, field: str) -> bool:
+    tokens = [token for token in entity if not token.is_punct]
+    if not tokens:
+        return False
+    if _SCHEMA_FIELD.search(field) and len(tokens) == 1:
+        return False
+    return all(token.pos_ == "PROPN" for token in tokens)
 
 
 def check_sensitive_inputs(fields: Iterable[tuple[str, str]]) -> bool:
@@ -100,20 +61,23 @@ def check_sensitive_inputs(fields: Iterable[tuple[str, str]]) -> bool:
     try:
         findings = detect_sensitive_inputs(fields)
     except (ImportError, OSError) as error:
-        logger.error("Presidio could not be initialized.")
+        logger.error(
+            "The local spaCy German name-check model could not be initialized. "
+            "Install spaCy and de_core_news_sm; see docs/installation.rst."
+        )
         with ui.dialog() as dialog, ui.card(), ui.column():
-            ui.label("Die Prüfung auf sensible Daten ist nicht verfügbar.")
+            ui.label("Die lokale Prüfung auf Personennamen ist nicht verfügbar.")
             ui.label("Bitte installiere das spaCy-Sprachmodell de_core_news_sm und starte die Anwendung neu.")
             ui.label(str(error))
             ui.button("Ok", on_click=dialog.close)
         dialog.open()
-        return True
+        return False
 
     if not findings:
         return False
 
     with ui.dialog() as dialog, ui.card(), ui.column():
-        ui.label("Sensible Daten erkannt. Bitte bearbeite die markierten Eingaben, bevor du fortfährst.")
+        ui.label("Personennamen erkannt. Bitte bearbeite die markierten Eingaben, bevor du fortfährst.")
         for finding in findings:
             ui.label(f"{finding.field} - {finding.entity_type}: {finding.value}")
         ui.button("Ok", on_click=dialog.close)
@@ -122,26 +86,21 @@ def check_sensitive_inputs(fields: Iterable[tuple[str, str]]) -> bool:
 
 
 def detect_sensitive_inputs(fields: Iterable[tuple[str, str]]) -> list[SensitiveFinding]:
-    """Return Presidio findings for explicitly supplied user-input fields."""
+    """Return person-name findings for explicitly supplied user-input fields."""
 
     findings: list[SensitiveFinding] = []
-    analyzer = _analyzer()
+    nlp = _nlp()
     for field, text in fields:
         if not text.strip():
             continue
-        results = analyzer.analyze(
-            text=text,
-            language="de",
-            entities=list(_PERSONAL_DATA_ENTITIES),
-        )
-        for result in results:
-            value = text[result.start:result.end]
-            if result.entity_type == "PERSON" and _is_general_person_term(value):
+        if _PERSON_FIELD.search(field) and _looks_like_person_name(text):
+            findings.append(SensitiveFinding(field, "PER", text.strip()))
+            continue
+        for entity in nlp(text).ents:
+            if entity.label_ != "PER":
                 continue
-            findings.append(SensitiveFinding(field, result.entity_type, value))
+            if not _looks_like_person_entity(entity, field):
+                continue
+            value = entity.text
+            findings.append(SensitiveFinding(field, "PER", value))
     return findings
-
-
-def _is_general_person_term(value: str) -> bool:
-    words = set(re.findall(r"[^\W_]+", value.casefold()))
-    return bool(words) and words <= _GENERAL_PERSON_TERMS
