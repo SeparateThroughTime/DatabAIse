@@ -83,10 +83,7 @@ class TestDatabAIseAgentsPage(pages.Page):
                 "exercises": ("Exercise generator", self._run_exercise_generator),
                 "tables": (
                     "Table generator",
-                    lambda: databaise.db_create_tables(
-                        DATABASE0_PRESET.topic,
-                        topic_context="Eine Bibliothek verwaltet ihren Bestand und die Ausleihe ihrer Medien.",
-                    ),
+                    lambda: databaise.db_create_tables(DATABASE0_PRESET.topic),
                 ),
                 "attributes": ("Attribute generator", lambda: databaise.db_create_attributes(DATABASE0_PRESET)),
                 "attribute-types": ("Attribute type generator", self._run_attribute_types_generator),
@@ -113,6 +110,7 @@ class TestDatabAIseAgentsPage(pages.Page):
         )
         result = await databaise._run_agent(
             databaise._course_create_exercise_agent,
+            f"Database: {DATABASE3_PRESET.model_dump_json()}\n"
             f"story: '{story}'; SQL queries: '{SAMPLE_SOLUTIONS_PRESET.model_dump_json()}';",
         )
         return result.final_output
@@ -164,6 +162,7 @@ class TestDatabAIseAgentsPage(pages.Page):
                 return [("Datenbank", DATABASE3_PRESET)]
             case "exercises":
                 return [
+                    ("Datenbank", DATABASE3_PRESET),
                     ("Geschichte", ("In einer kleinen Bibliothek helfen ehrenamtliche Mitarbeiterinnen und Mitarbeiter "
                     "dabei, Medien auszuleihen und neue Leserinnen zu beraten.")),
                     ("Beispiellösungen", SAMPLE_SOLUTIONS_PRESET),

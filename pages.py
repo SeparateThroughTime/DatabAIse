@@ -307,6 +307,8 @@ class BreadcrumbButtonGroup(ButtonGroup):
 
 
 import instructions_page
+import test_databaise_agents
+import token_usage_page
 from courses import choose_course_page, course_page
 from db_generation import (
     gen_01_choose_topic_page,
@@ -316,8 +318,6 @@ from db_generation import (
     upload_page,
 )
 from licenses import licenses
-from test_databaise_agents import TestDatabAIseAgentsPage
-from token_usage_page import TokenUsagePage
 
 PRETEST_LINK: str = "https://cryptpad.fr/form/#/2/form/view/rEpyzVy1ixXJbHELucLHyHNXjWjd9ByDePDkkDOu2C0/"
 POSTTEST_LINK: str = "https://cryptpad.fr/form/#/2/form/view/v1pD9HRuMrT9mytSd2yxBCkn9T6rXGQCr21Pndo-Lk8/"
@@ -481,11 +481,11 @@ def _b_licenses(client: Client) -> None:
 
 @ui.page(_PAGE_LINKS_EXPERIMENTAL_GROUP[Pages.TOKEN_TRACKER])
 def _a_token_tracker(client: Client) -> None:
-    TokenUsagePage(client=client)
+    token_usage_page.TokenUsagePage(client=client)
 
 @ui.page(_PAGE_LINKS_EXPERIMENTAL_GROUP[Pages.TEST_AGENTS])
 def _a_test_agents(client: Client) -> None:
-    TestDatabAIseAgentsPage(client=client)
+    test_databaise_agents.TestDatabAIseAgentsPage(client=client)
 
 
 @ui.page(_PAGE_LINKS_EXPERIMENTAL_GROUP[Pages.CHOOSE_ATTRIBUTES])
