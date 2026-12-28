@@ -2,6 +2,16 @@
 - course_page symbol buttons test with tablet
 - Shortcuts
 - Admin Panel and Page for databases.db
+- Empty result not working
+- False positives due to reduced query
+    -Order by id!!!
+    -Multiple Order rules
+- Calculations with ids
+- False negatives:
+    -Select teil tw. schwammig
+- 'NeuerName' used in tasks
+- Context is ignored...
 
 - Attribute durchklicken?
 - AI help button?
+- RuntimeError: app.storage.user can only be used within a UI context

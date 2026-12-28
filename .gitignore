@@ -12,3 +12,4 @@ databases.db
 /.vscode
 /data_conversion/__pycache__
 token_tracker.db
+/logs
