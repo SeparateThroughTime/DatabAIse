@@ -21,8 +21,11 @@ from openai.types import Reasoning
 
 import pages
 from base_models import (
+    MIN_ENTITY_TABLE_ROWS,
+    MIN_JUNCTION_TABLE_ROWS,
     ORPHANED_MAX,
     ORPHANED_MIN,
+    TOTAL_DATA_ENTRIES,
     UNREFERENCED_MIN,
     UNREFERRED_MAX,
     Course,
@@ -34,6 +37,11 @@ from base_models import (
     DatabaseStructure3,
     DatabaseTableClassification,
     Table3,
+)
+from course_template_schema import (
+    is_domain_date_attribute,
+    is_domain_numeric_measure,
+    is_domain_text_attribute,
 )
 from data_conversion import database_structure
 from logger_module import DatabAIseLogger
@@ -201,17 +209,54 @@ def _course_table_count(course_number: int, database: DatabaseStructure3) -> int
     return min(requested_count, len(database.tables))
 
 
-def _course_table_has_capabilities(table: Table3, course_number: int) -> dict[int, bool]:
-    attribute_types = {attribute.type.value for attribute in table.attributes}
-    has_text = bool(attribute_types & {"VARCHAR", "TEXT"})
-    has_numeric = bool(attribute_types & {"INT", "DEC", "YEAR"})
-    has_date = bool(attribute_types & {"DATE", "DATETIME", "TIME", "YEAR"})
-    return {
-        1: len(table.attributes) >= 5,
-        2: len(table.attributes) >= 4 and has_text and has_numeric,
-        3: has_text and has_numeric and has_date,
-        4: has_text and has_numeric,
-    }
+def _course_table_has_capabilities(table: Table3, course_number: int) -> bool:
+    text_attributes = [
+        attribute for attribute in table.attributes
+        if is_domain_text_attribute(attribute)
+    ]
+    numeric_measures = [
+        attribute for attribute in table.attributes
+        if is_domain_numeric_measure(attribute)
+    ]
+    integer_measures = [
+        attribute for attribute in numeric_measures
+        if attribute.type.value == "INT"
+    ]
+    decimal_measures = [
+        attribute for attribute in numeric_measures
+        if attribute.type.value == "DEC"
+    ]
+    date_attributes = [
+        attribute for attribute in table.attributes
+        if is_domain_date_attribute(attribute)
+    ]
+
+    if course_number == 1:
+        return (
+            len(table.attributes) >= 5
+            and len(text_attributes) >= 2
+            and len(numeric_measures) >= 2
+        )
+    if course_number == 2:
+        return (
+            len(table.attributes) >= 4
+            and len(text_attributes) >= 2
+            and bool(numeric_measures)
+        )
+    if course_number == 3:
+        return (
+            len(text_attributes) >= 2
+            and len(integer_measures) >= 3
+            and len(decimal_measures) >= 1
+            and bool(date_attributes)
+        )
+    if course_number == 4:
+        return (
+            len(table.attributes) >= 3
+            and len(numeric_measures) >= 1
+            and len(text_attributes) >= 1
+        )
+    return False
 
 
 def course_database_subset(
@@ -253,6 +298,43 @@ def course_database_subset(
             for table in selected_junctions
         ):
             raise ValueError("Course 5 requires a selected junction table and both of its entity tables.")
+        if not any(
+            any(is_domain_numeric_measure(attribute) for attribute in table.attributes)
+            for table in selected_tables
+        ):
+            raise ValueError("Course 5 requires at least one non-key domain numeric measure.")
+        if not any(
+            any(is_domain_text_attribute(attribute) for attribute in table.attributes)
+            for table in selected_tables
+        ):
+            raise ValueError("Course 5 requires at least one non-key text or categorical attribute.")
+        recursive_relationships = [
+            attribute
+            for table in selected_tables
+            for attribute in table.attributes
+            if attribute.foreign_key
+            and attribute.foreign_ref_table_name == table.name
+        ]
+        if not recursive_relationships:
+            raise ValueError("Course 5 requires a selected recursive relationship.")
+
+    if course_number == 6:
+        relationship_count = sum(
+            1
+            for table in selected_tables
+            for attribute in table.attributes
+            if attribute.foreign_key
+        )
+        measure_count = sum(
+            1
+            for table in selected_tables
+            for attribute in table.attributes
+            if is_domain_numeric_measure(attribute)
+        )
+        if relationship_count < 2:
+            raise ValueError("Course 6 requires at least two relationship keys for correlated subqueries.")
+        if measure_count < 2:
+            raise ValueError("Course 6 requires at least two non-key domain numeric measures.")
 
     filtered_tables: list[Table3] = []
     for table in selected_tables:
@@ -306,6 +388,14 @@ _course_create_sample_solutions_agent = Agent(
                  Replace every instruction in square brackets with a valid table name, attribute name, output
                  expression, condition, or SQL clause from the supplied database. Do not invent tables or
                  attributes, add unrelated query features, or change the abstract query's intent.
+                 Resolve literal placeholders separately from schema identifiers: [Varchar], [Int], [Int1]-[Int3],
+                 [DEC], and [Nachkommastellen] must become representative values from the supplied data and its
+                 types, while [Zahlenspalte], [Gruppenspalte], [Textspalte], and [Spalte...] must become real
+                 schema attributes. Never use a primary key or foreign key as an arithmetic operand, numeric filter,
+                 SUM/AVG/MIN/MAX operand, sorting measure, or aggregate measure unless the template operation is
+                 explicitly a key count or join/correlation. Prefer attributes marked domain_measure.
+                 If the schema has no eligible domain measure or relationship for the abstract operation, stop
+                 rather than substituting an ID or weakening the query concept.
                  Preserve every exercise's 'text' value and the original order of 'exercise_solutions'.
                  When replacing a join template that contains exactly two tables, join entity tables only:
                  never use a relation table or junction table as either of the two joined tables. Use a relation
@@ -346,6 +436,44 @@ async def course_create_sample_solutions(database: DatabaseStructure3, course_te
     :return: Sample solutions for the course.
     """
 
+    abstract_template = course_template.model_dump_json()
+    measure_operations = (
+        "Zahlenspalte",
+        "IntSpalte",
+        "FloatSpalte",
+        "SUM(",
+        "AVG(",
+        "MIN(",
+        "MAX(",
+        "ROUND(",
+        "+",
+        "*",
+    )
+    has_measure_operation = any(operation in abstract_template for operation in measure_operations)
+    has_domain_measure = any(
+        is_domain_numeric_measure(attribute)
+        for table in database.tables
+        for attribute in table.attributes
+    )
+    if has_measure_operation and not has_domain_measure:
+        raise ValueError(
+            "The database cannot support this course template because it has no non-key "
+            "domain numeric measure."
+        )
+
+    relationship_operations = ("Fremdschluessel", "Primaerschluessel", "JOIN", "Relationstabelle")
+    has_relationship_operation = any(operation in abstract_template for operation in relationship_operations)
+    has_relationship = any(
+        attribute.foreign_key
+        for table in database.tables
+        for attribute in table.attributes
+    )
+    if has_relationship_operation and not has_relationship:
+        raise ValueError(
+            "The database cannot support this course template because it has no foreign-key "
+            "relationships."
+        )
+
     result = await _run_agent(_course_create_sample_solutions_agent,
                               f"Generate sample solutions for database: {database.model_dump_json()} with the "
                               f"abstract SQL queries: {course_template.model_dump_json()}.")
@@ -353,6 +481,46 @@ async def course_create_sample_solutions(database: DatabaseStructure3, course_te
     logger.debug(f"_course_create_sample_solutions_agent produced:\n{result.final_output.model_dump_json(indent=2)}")
     await test_sample_solutions(sample_solutions, database)
     return result.final_output
+
+
+def _domain_measure_usage_errors(
+    sql_query: str,
+    database: DatabaseStructure3,
+) -> list[str]:
+    attributes = {
+        attribute.name: attribute
+        for table in database.tables
+        for attribute in table.attributes
+    }
+    errors: list[str] = []
+
+    aggregate_pattern = re.compile(
+        r"\b(SUM|AVG|MIN|MAX|ROUND)\s*\(([^)]*)\)",
+        flags=re.IGNORECASE,
+    )
+    for match in aggregate_pattern.finditer(sql_query):
+        expression = match.group(2)
+        for name in re.findall(r"\b[A-Za-z_][A-Za-z0-9_]*\b", expression):
+            attribute = attributes.get(name)
+            if attribute is not None and not is_domain_numeric_measure(attribute):
+                errors.append(
+                    f"{match.group(1)} uses non-domain attribute {attribute.name!r}"
+                )
+
+    arithmetic_pattern = re.compile(
+        r"\b[A-Za-z_][A-Za-z0-9_.]*\b\s*[+\-*]\s*"
+        r"(?:\b[A-Za-z_][A-Za-z0-9_.]*\b|\b\d+(?:\.\d+)?\b)",
+        flags=re.IGNORECASE,
+    )
+    for match in arithmetic_pattern.finditer(sql_query):
+        for name in re.findall(r"\b[A-Za-z_][A-Za-z0-9_]*\b", match.group(0)):
+            attribute = attributes.get(name)
+            if attribute is not None and not is_domain_numeric_measure(attribute):
+                errors.append(
+                    f"Arithmetic uses non-domain attribute {attribute.name!r}"
+                )
+
+    return list(dict.fromkeys(errors))
 
 
 _course_repair_exercise_agent = Agent(
@@ -372,7 +540,8 @@ _course_repair_exercise_agent = Agent(
 _course_repair_exercise_result_agent = Agent(
     name="query result repair",
     instructions="""You get a database and a list of sql queries with empty results. Fix each query with
-                    as few changes as possible so that it returns at least one entry.""",
+                    as few changes as possible so that it returns at least one entry. For queries containing
+                    ORDER BY, require at least three returned rows.""",
     model=_SIMPLE_MODEL,
     model_settings=ModelSettings(
         reasoning=Reasoning(
@@ -387,6 +556,17 @@ _course_repair_exercise_result_agent = Agent(
 async def test_sample_solutions(sample_solutions: CourseTemplate, database: DatabaseStructure3) -> None:
     sql_string = database_structure.db_structure_3_to_sql(database)
     database_instance = create_virtual_database(sql_string)
+
+    unresolved_placeholders = [
+        (index, re.findall(r"\[[^\[\]]+\]", exercise_solution.sql_query))
+        for index, exercise_solution in enumerate(sample_solutions.exercise_solutions)
+        if re.search(r"\[[^\[\]]+\]", exercise_solution.sql_query)
+    ]
+    if unresolved_placeholders:
+        raise RuntimeError(
+            f"Exercise solutions contain unresolved bracket placeholders: {unresolved_placeholders}"
+        )
+
     faulty_queries: list[tuple[int, str, str | None]]
     max_attempts = 3
     for attempts in range(max_attempts + 1):
@@ -407,15 +587,27 @@ async def test_sample_solutions(sample_solutions: CourseTemplate, database: Data
                                 f"database: {database.model_dump_json()}\n"
                                 f"queries with errors: "
                                 f"{[f'{query}: {error}' for _, query, error in faulty_queries]}")).final_output
-        assert len(faulty_queries) != len(repaired_queries)
+        assert len(faulty_queries) == len(repaired_queries)
         for (index, _, _), repaired_query in zip(faulty_queries, repaired_queries):
             sample_solutions.exercise_solutions[index].sql_query = repaired_query
+
+    measure_usage_errors = [
+        (index, errors)
+        for index, exercise_solution in enumerate(sample_solutions.exercise_solutions)
+        if (errors := _domain_measure_usage_errors(exercise_solution.sql_query, database))
+    ]
+    if measure_usage_errors:
+        raise RuntimeError(
+            f"Exercise solutions use keys or non-domain fields for arithmetic or aggregates: "
+            f"{measure_usage_errors}"
+        )
 
     for attempts in range(max_attempts + 1):
         faulty_queries = []
         for index, exercise_solution in enumerate(sample_solutions.exercise_solutions):
             result = pandas.read_sql_query(exercise_solution.sql_query, database_instance) # pyright: ignore[reportUnknownMemberType]
-            if result.columns.size == 0:
+            is_ordered = bool(re.search(r"\bORDER\s+BY\b", exercise_solution.sql_query, flags=re.IGNORECASE))
+            if result.empty or (is_ordered and len(result) < 3):
                 faulty_queries.append((index, exercise_solution.sql_query, None))
 
         if not faulty_queries:
@@ -427,7 +619,7 @@ async def test_sample_solutions(sample_solutions: CourseTemplate, database: Data
         repaired_queries = (await _run_agent(_course_repair_exercise_result_agent,
                                         f"database: {database.model_dump_json()}\n"
                                         f"queries: {[f'{query}' for _, query, _ in faulty_queries]}")).final_output
-        assert len(faulty_queries) != len(repaired_queries)
+        assert len(faulty_queries) == len(repaired_queries)
         for (index, _, _), repaired_query in zip(faulty_queries, repaired_queries):
             sample_solutions.exercise_solutions[index].sql_query = repaired_query
 
@@ -508,7 +700,11 @@ _db_create_tables_agent = Agent(
                  Treat the requested maximum as a strict ceiling, not a target. Prefer a compact schema, usually
                  three to five entities, and use fewer when they adequately cover the topic and exercises.
                  Add more only when distinct, topic-relevant entities are genuinely needed.
-                 Ensure the entities can support one meaningful 1-to-many and one many-to-many relationship.
+                 Ensure the entities can support three meaningful 1-to-many and two many-to-many relationship.
+                 Across the entity set, retain enough domain entities to cover all course templates: one-table
+                 projection/filter/sort/aggregate exercises, direct 1-to-many joins, two many-to-many junction,
+                 recursive joins, scalar and correlated subqueries, and derived-table subqueries.
+                 Do not make relationship or numeric columns stand in for topic entities or domain measures.
                  Do not invent extra entities merely to create more relationships or to fill the table limit.
                  This step generates domain entities only. The many-to-many relationships are conceptual
                  requirements; they will be implemented as relationship tables in a later step. Never include
@@ -654,10 +850,17 @@ _db_create_attributes_agent = Agent(
                  course coverage.
                  Preserve topic and table names exactly and use one and only one 'Table1' entry per supplied table.
                  Never suggest primary, foreign, secondary, or other relation columns; primary keys are added later.
-                 For course coverage, choose one suitable entity with four useful attributes when the maximum
-                 permits it: include a text candidate, a numeric candidate, a date/time candidate, and one other
-                 meaningful field. Its later primary key gives the five columns needed for projection exercises.
-                 If the maximum is below four, respect it and add as many of those useful fields as fit.
+                 Across the schema, generate coverage for every course template, not just a single course:
+                 include at least two meaningful text attributes, at least three distinct integer measures,
+                 at least one DEC measure, and at least one date/time attribute. Include at least two text attributes
+                 and two numeric measures on one suitable entity when the maximum permits them; its later primary key
+                 gives the five columns needed for projection exercises.
+                 Distribution across tables is allowed, but every numeric exercise candidate must be a meaningful
+                 domain quantity (for example price, duration, score, quantity, or population), never an ID or code.
+                 Include distinct sorting fields, grouping/categorical fields, and filter fields rather than
+                 duplicating or inventing redundant attributes.
+                 If the maximum is below the required role count for a table, respect it and add as many useful fields
+                 as fit; place remaining required coverage on other suitable entities.
                  Other entities usually need only one to three distinct data attributes. Do not duplicate type
                  coverage on every table or add redundant attributes to exhaust the maximum.
                  Output only attribute names, in German or as established loanwords, using lowercase SQL-style names
@@ -758,6 +961,12 @@ _db_create_attribute_types_agent = Agent(
     instructions="""Assign one appropriate type to every existing attribute and preserve topic, table names,
                  attribute names, primary-key flags, and foreign-key flags exactly.
                  Use only VARCHAR, TEXT, BOOL, INT, DEC, DATE, DATETIME, TIME, or YEAR.
+                 Assign semantic_role to every attribute: domain_measure for meaningful numeric quantities,
+                 text or category for text/categorical fields, date for date/time fields, and other for remaining
+                 domain attributes. Never assign domain_measure to an ID, primary key, foreign key, or arbitrary code.
+                 Ensure enough role coverage across the schema: at least two text/category attributes, three
+                 non-key INT measures, one non-key DEC measure, and one date/time attribute. Use YEAR only when it
+                 is genuinely a domain year or age-like measure, not as a substitute for an identifier.
                  Set x and y only for DEC where x is total digits and y is decimal places; otherwise set them to null.
                  Suitable lengths are required for VARCHAR: set x to the intended character length and y to null.
                  Do not add or remove tables or attributes. Return no prose.""",
@@ -775,8 +984,9 @@ _db_create_attribute_types_agent = Agent(
 _db_create_primary_keys_agent = Agent(
     name="primary key generator",
     instructions="""Add exactly one primary key to every supplied table and preserve all existing structure.
-                 Use an incremental integer ID name in German or as an established loanword, such as 'id' or
-                 '<entity>_id'. Set primary_key=true for the new key and keep every existing primary_key false.
+                 Use an incremental integer ID name in German or as an established loanword, such as
+                 '<entity>_id'. Set primary_key=true and semantic_role='other' for the new key.
+                 Keep every existing primary_key false and preserve every existing semantic_role.
                  Do not add foreign-key flags or relation references. Do not rename or remove existing attributes.
                  Return no prose.""",
     model=_SIMPLE_MODEL,
@@ -796,6 +1006,7 @@ _db_create_relations_agent = Agent(
                  Use domain-specific names for relationships when possible, and add the relationships needed for
                  exercise coverage.
                  Preserve every topic, table, attribute, type, and existing primary key exactly.
+                 Preserve existing semantic_role values. Set semantic_role='other' on every newly added foreign key.
                  Implement at least three 1-to-many relations, three many-to-many relations, and two recursive
                  relations. Implement 1-to-many links as foreign-key attributes on the dependent table.
                  Implement many-to-many links only with new relation tables containing exactly two foreign-key,
@@ -839,11 +1050,17 @@ _db_fill_agent = Agent(
     instructions=f"""Fill every existing table with authentic, internally consistent German data.
                  Use the supplied topic and schema as domain guidance. Generate varied, plausible values consistent
                  with them and sufficiently complete for the SQL exercises.
-                 Keep exactly 300 data entries across the whole database, with realistic table-row ratios.
-                 Preserve topic, table names, attributes, types, primary keys, foreign keys, and attribute order.
+                 Keep exactly {TOTAL_DATA_ENTRIES} data entries across the whole database, with realistic table-row
+                 ratios. Entity tables must have at least {MIN_ENTITY_TABLE_ROWS} rows and junction tables must
+                 have at least {MIN_JUNCTION_TABLE_ROWS} rows.
+                 Preserve topic, table names, attributes, types, semantic roles, primary keys, foreign keys,
+                 and attribute order.
                  Put exactly one string value in data_points for every attribute, in attribute order.
                  Use valid primary-key values and type-compatible values. Generate orphaned records only by
                  intentionally using foreign-key values absent from the referenced table.
+                 Generate at least two distinct values for every domain_measure, at least two categorical/text
+                 values where applicable, and varying date/time values. Do not assign arbitrary numeric codes or
+                 IDs as the values of domain_measure attributes.
                  Include {ORPHANED_MIN}-{ORPHANED_MAX} orphaned records in 1-to-many relations and the same
                  range in many-to-many relations. Include {UNREFERENCED_MIN}-{UNREFERRED_MAX} unreferenced records
                  in 1-to-many relations and the same range in many-to-many relations.

@@ -7,25 +7,30 @@
         {
           "name": "buch_id",
           "type": "INT",
-          "primary_key": true
+          "primary_key": true,
+          "semantic_role": "other"
         },
         {
           "name": "titel",
           "type": "VARCHAR",
-          "x": 100
+          "x": 100,
+          "semantic_role": "text"
         },
         {
           "name": "isbn",
           "type": "VARCHAR",
-          "x": 17
+          "x": 17,
+          "semantic_role": "category"
         },
         {
           "name": "seitenzahl",
-          "type": "INT"
+          "type": "INT",
+          "semantic_role": "domain_measure"
         },
         {
           "name": "erscheinungsjahr",
-          "type": "YEAR"
+          "type": "YEAR",
+          "semantic_role": "date"
         }
       ],
       "data_entries": [

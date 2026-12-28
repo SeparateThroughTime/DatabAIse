@@ -81,6 +81,16 @@ class Type(StrEnum):
     YEAR = "YEAR"
 
 
+class AttributeRole(StrEnum):
+    """Semantic role of a non-key attribute."""
+
+    DOMAIN_MEASURE = "domain_measure"
+    TEXT = "text"
+    DATE = "date"
+    CATEGORY = "category"
+    OTHER = "other"
+
+
 class Attribute(BaseModel):
     """BaseModel for attributes.
 
@@ -90,6 +100,7 @@ class Attribute(BaseModel):
     :ivar y: Second optional parameter for the type.
     :ivar primary_key: Optional bool to indicate primary keys
     :ivar foreign_ref: Optional tuple to reference table and attribute of foreign key.
+    :ivar semantic_role: Optional explicit meaning for exercise generation.
     """
 
     name: str
@@ -100,6 +111,7 @@ class Attribute(BaseModel):
     foreign_key: bool = False
     foreign_ref_table_name: str | None = None
     foreign_ref_attribute_name: str | None = None
+    semantic_role: AttributeRole | None = None
 
 
 T = TypeVar("T", bound=Any)
@@ -209,6 +221,9 @@ ORPHANED_MIN = 3
 ORPHANED_MAX = 5
 UNREFERENCED_MIN = 2
 UNREFERRED_MAX = 3
+MIN_ENTITY_TABLE_ROWS = 4
+MIN_JUNCTION_TABLE_ROWS = 6
+TOTAL_DATA_ENTRIES = 300
 
 
 class DatabaseStructure3(BaseModel):
@@ -223,6 +238,7 @@ class DatabaseStructure3(BaseModel):
 
     @model_validator(mode="after")
     def validate_stray_records(self) -> "DatabaseStructure3":
+        total_entries = sum(len(table.data_entries) for table in self.tables)
         entity_tables, junction_tables = self.split_entity_junction_tables()
         one_many_orphaned, one_many_unreferenced = self._count_stray_records(
             entity_tables)
@@ -230,6 +246,24 @@ class DatabaseStructure3(BaseModel):
             junction_tables)
 
         exceptions = [val_exc for val_exc, condition in [
+            (ValueError(
+                f"The database has {total_entries} data entries; exactly "
+                f"{TOTAL_DATA_ENTRIES} are required."
+            ), total_entries != TOTAL_DATA_ENTRIES),
+            *[
+                (ValueError(
+                    f"Table {table.name!r} has {len(table.data_entries)} rows; "
+                    f"at least {MIN_ENTITY_TABLE_ROWS} are required."
+                ), len(table.data_entries) < MIN_ENTITY_TABLE_ROWS)
+                for table in entity_tables
+            ],
+            *[
+                (ValueError(
+                    f"Junction table {table.name!r} has {len(table.data_entries)} rows; "
+                    f"at least {MIN_JUNCTION_TABLE_ROWS} are required."
+                ), len(table.data_entries) < MIN_JUNCTION_TABLE_ROWS)
+                for table in junction_tables
+            ],
             (ValueError(f"Only {one_many_orphaned} orphaned records found in one-to-many relations. "
                         f"{ORPHANED_MIN} are expected."),
              one_many_orphaned < ORPHANED_MIN),

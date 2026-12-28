@@ -14,6 +14,25 @@ from the table 'books'"* is generated.
 
 The structure of the course templates is based on :class:`BaseModels.CourseTemplate`.
 
+Schema coverage
+---------------
+
+All six course templates require a database to provide meaningful domain roles,
+not merely numeric-looking columns:
+
+* primary and foreign keys identify rows and relationships;
+* ``domain_measure`` attributes are non-key numeric quantities for filters,
+  arithmetic, sorting, and aggregates;
+* ``text`` and ``category`` attributes support filtering, grouping, and sorting;
+* ``date`` attributes support date/time sorting and filtering;
+* join and subquery courses additionally require meaningful foreign-key
+  relationships.
+
+An identifier or arbitrary numeric code must not be used as a measure. When a
+topic cannot provide the required role, generation stops with a clear
+unsupported-template error instead of weakening the exercise or substituting
+an ID.
+
 .. toctree::
    :maxdepth: 2
    :caption: Course Templates
